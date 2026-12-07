@@ -19,5 +19,7 @@ namespace Nova.Data.Models
         public string ShippingAddress { get; set; } = "";
         public string Notes { get; set; } = "";
         public List<ProFormaItem> Items { get; set; } = new();
+        public decimal ShippingCost { get; set; }
+        public decimal SalesTaxRate { get; set; }
     }
 }

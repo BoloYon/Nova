@@ -25,6 +25,8 @@ namespace Nova.Helpers
         public class ProFormaPartDialogParts
         {
             public ContentDialog Dialog { get; set; } = null!;
+            public Rectangle TopDivider { get; set; } = null!;
+            public TextBlock SearchBarLabel { get; set; } = null!;
             public TextBox PartSearchBar { get; set; } = null!;
             public ListView PartSearchResults { get; set; } = null!;
             public TextBlock SelectedPartText { get; set; } = null!;
@@ -41,6 +43,21 @@ namespace Nova.Helpers
 
             TextBlock warningText = new TextBlock();
             warningText.Text = $"Are you sure you want to clear ALL fields for this {itemName}?";
+
+            confirmDialog.Content = warningText;
+
+            //Return true on primary button click
+            ContentDialogResult result = await confirmDialog.ShowAsync();
+            return result == ContentDialogResult.Primary;
+        }
+
+        public static async Task<bool> ConfirmDeleteItem(XamlRoot xaml, string itemType)
+        {
+            //Make a confirmation Dialog
+            ContentDialog confirmDialog = DialogHelper.CreateDialog("WARNING", "Yes", "No", xaml);
+
+            TextBlock warningText = new TextBlock();
+            warningText.Text = $"Are you sure you want to delete this {itemType}?";
 
             confirmDialog.Content = warningText;
 
@@ -150,8 +167,17 @@ namespace Nova.Helpers
             };
 
 
-            //DIVIDER
+            //DIVIDERS
             Rectangle divider = new Rectangle
+            {
+                Height = 1,
+                Fill = new SolidColorBrush(
+                    ColorHelper.FromArgb(255, 68, 58, 83)
+                ),
+                Margin = new Thickness(0, 4, 0, 4)
+            };
+
+            Rectangle divider2 = new Rectangle
             {
                 Height = 1,
                 Fill = new SolidColorBrush(
@@ -271,11 +297,12 @@ namespace Nova.Helpers
 
 
             //ADD EVERYTHING
+            mainPanel.Children.Add(divider);
             mainPanel.Children.Add(searchLabel);
             mainPanel.Children.Add(searchBar);
             mainPanel.Children.Add(searchResults);
 
-            mainPanel.Children.Add(divider);
+            mainPanel.Children.Add(divider2);
 
             mainPanel.Children.Add(selectedLabel);
             mainPanel.Children.Add(selectedPartBorder);
@@ -291,6 +318,8 @@ namespace Nova.Helpers
             return new ProFormaPartDialogParts
             {
                 Dialog = dialog,
+                TopDivider = divider,
+                SearchBarLabel = searchLabel,
                 PartSearchBar = searchBar,
                 PartSearchResults = searchResults,
                 SelectedPartText = selectedPartText,

@@ -27,8 +27,9 @@ namespace Nova.Helpers
         //Filters and populates a list
         public static void LoadSearchList<T>(ListView list, IEnumerable<T> items, String text, CompanyFilter filter = CompanyFilter.All, bool hideOnEmpty = true)
         {
-            DbSet<Part>? parts = items as DbSet<Part>;
-            DbSet<Company>? companies = items as DbSet<Company>;
+            IEnumerable<Part>? parts = items as IEnumerable<Part>;
+            IEnumerable<Company>? companies = items as IEnumerable<Company>;
+            IEnumerable<ProForma>? formas = items as IEnumerable<ProForma>;
 
             if (string.IsNullOrWhiteSpace(text) && hideOnEmpty)
             {
@@ -94,6 +95,28 @@ namespace Nova.Helpers
 
                 LoadSelectionList(list, filteredParts);
             }
+
+            //ProForma filtered searches
+            else if (formas != null)
+            {
+                //Create the empty proforma list
+                List<ProForma> filteredFormas = new List<ProForma>();
+
+                foreach (ProForma forma in formas.OrderBy(f => f.ProformaNumber))
+                {
+                    bool hasNumber = forma.ProformaNumber.ToLower().Trim().Contains(text);
+                    bool hasCompanyInfo =
+                        forma.Customer.CompanyNumber.ToLower().Trim().Contains(text) ||
+                        forma.Customer.ContactName.ToLower().Trim().Contains(text) ||
+                        forma.Customer.Name.ToLower().Trim().Contains(text);
+
+                    if (hasNumber || hasCompanyInfo)
+                    {
+                        filteredFormas.Add(forma);
+                    }
+                }
+                LoadSelectionList(list, filteredFormas);
+            }
         }
 
 
@@ -132,6 +155,20 @@ namespace Nova.Helpers
                 }
                 
                 item.Tag = company;
+
+                list.Items.Add(item);
+            }
+        }
+
+        private static void LoadSelectionList(ListView list, List<ProForma> formas)
+        {
+            //Loop through and add forma + tag
+            foreach (ProForma forma in formas)
+            {
+                ListViewItem item = new ListViewItem();
+
+                item.Content = $"{forma.ProformaNumber}  [{forma.Customer.Name}]";
+                item.Tag = forma;
 
                 list.Items.Add(item);
             }

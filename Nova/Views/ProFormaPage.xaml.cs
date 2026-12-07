@@ -18,6 +18,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.ApplicationModel.Calls.Background;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 
@@ -25,30 +26,123 @@ namespace Nova.Views
 {
     public sealed partial class ProFormaPage : Page
     {
-
-        private Company? _selectedCustomer = null;
-        private ProForma? _selectedProForma = null;
-        private Part? _temporaryPart = null;
-
         public ProFormaPage()
         {
             InitializeComponent();
         }
 
+        private enum PrimaryCommands
+        {
+            Add,
+            Edit
+        }
+
+        public class ProFormaItemRowData
+        {
+            public ProFormaItem Item { get; set; } = null!;
+            public Part Part { get; set; } = null!;
+
+            public TextBlock QuantityText { get; set; } = null!;
+            public TextBlock UnitPriceText { get; set; } = null!;
+            public TextBlock TotalText { get; set; } = null!;
+        }
+
+        //STATE VARIABLES
+        private Company? _selectedCustomer = null;
+        private ProForma? _selectedProForma = null;
+        private Part? _temporaryPart = null;
+
+
+        //EVENT HANDLERS
+        //Pro Forma Events
         private void ProFormaSearchBar_TextChanged(object sender, TextChangedEventArgs e)
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(ProFormaSearchResults, context.Companies, ProFormaSearchBar.Text, SearchHelper.CompanyFilter.Customer);
+            SearchHelper.LoadSearchList(ProFormaSearchResults, context.ProFormas.Include(pf => pf.Customer), ProFormaSearchBar.Text);
         }
 
-        private void ProFormaSearchBar_FocusDisengaged(Control sender, FocusDisengagedEventArgs args)
+        private void ProFormaSearchBar_GotFocus(object sender, RoutedEventArgs e)
         {
-            ProFormaSearchResults.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+            ProFormaSearchResults.Visibility = Visibility.Visible;
+
+            using NovaDbContext context = new NovaDbContext();
+
+            SearchHelper.LoadSearchList(ProFormaSearchResults, context.ProFormas.Include(pf => pf.Customer), ProFormaSearchBar.Text);
         }
 
-        private void ProFormaSearchBar_FocusEngaged(Control sender, FocusEngagedEventArgs args)
+        private void ProFormaSearchBar_LostFocus(object sender, RoutedEventArgs e)
         {
-            ProFormaSearchResults.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+            ProFormaSearchResults.Visibility = Visibility.Collapsed;
+        }
+
+        private void ProFormaSearchResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            //Extract the selected proforma
+            ListView list = (ListView)sender;
+            ListViewItem? item = list.SelectedItem as ListViewItem;
+            ProForma? selectedPf = item?.Tag as ProForma;
+
+            if (selectedPf == null)
+            {
+                return;
+            }
+
+            //Reload everything the proforma needs
+            using NovaDbContext context = new NovaDbContext();
+
+            ProForma? pf = context.ProFormas
+                .Include(p => p.Customer)
+                .Include(p => p.Items)
+                    .ThenInclude(i => i.Part)
+                .FirstOrDefault(p => p.Id == selectedPf.Id);
+
+            if (pf == null)
+            {
+                return;
+            }
+
+            //Set the selected proforma
+            _selectedProForma = pf;
+            _selectedCustomer = pf.Customer;
+
+            //Fill proforma information
+            ProFormaNumberText.Text = pf.ProformaNumber;
+            ProFormaDatePicker.Date = new DateTimeOffset(pf.Date);
+            ProFormaTermsText.Text = pf.Terms;
+            ProFormaNotesText.Text = pf.Notes;
+            ShipToText.Text = pf.ShippingAddress;
+            ShippingTotalText.Text = pf.ShippingCost.ToString("0.00");
+            TaxText.Text = pf.SalesTaxRate.ToString("0.00");
+
+            //Fill customer information
+            string selectedCustomer = pf.Customer.Name;
+
+            if (!string.IsNullOrWhiteSpace(pf.Customer.ContactName))
+            {
+                selectedCustomer += $" - {pf.Customer.ContactName}";
+            }
+
+            SelectedCustomerText.Text = selectedCustomer;
+
+            //Reload proforma items
+            ProFormaItemsList.Items.Clear();
+
+            foreach (ProFormaItem pfItem in pf.Items)
+            {
+                CreateProFormaItem(
+                    pfItem.Part,
+                    pfItem.Quantity,
+                    pfItem.UnitPrice
+                );
+
+                //Replace the temporary item with the actual DB item
+                ListViewItem row = (ListViewItem)ProFormaItemsList.Items[ProFormaItemsList.Items.Count - 1];
+
+                ProFormaItemRowData data = (ProFormaItemRowData)row.Tag;
+                data.Item = pfItem;
+            }
+
+            CalculateAndDisplayTotal();
         }
 
         private async void SaveProFormaButton_Click(object sender, RoutedEventArgs e)
@@ -56,6 +150,7 @@ namespace Nova.Views
             Company? customer = _selectedCustomer;
 
             ContentDialog dialog = DialogHelper.CreateDialog("TEMP", "", "Okay", this.XamlRoot);
+
             TextBlock msg = new TextBlock();
             msg.Text = "";
 
@@ -80,11 +175,21 @@ namespace Nova.Views
             }
             else if (string.IsNullOrWhiteSpace(ShipToText.Text))
             {
-                msg.Text = "\"Ship To\" address cannot be empty";
+                msg.Text = "Ship To address cannot be empty";
             }
             else if (ProFormaItemsList.Items.Count == 0)
             {
-                msg.Text = "Please add at least one part under \"Pro Forma Items\"";
+                msg.Text = "Please add at least one part under Pro Forma Items";
+            }
+
+
+            if (!decimal.TryParse(ShippingTotalText.Text, out decimal shipping))
+            {
+                msg.Text = "Shipping must be a valid number.";
+            }
+            if (!decimal.TryParse(TaxText.Text, out decimal tax))
+            {
+                msg.Text = "Sales tax must be a valid number.";
             }
 
             if (msg.Text != "")
@@ -94,42 +199,90 @@ namespace Nova.Views
                 return;
             }
 
-            using NovaDbContext context = new NovaDbContext();
-            ProForma? pf = _selectedProForma;
-            string updatedOrSaved = "";
-
-
-            if (pf == null)
-            {
-                pf = new ProForma();
-                context.Add(pf);
-                updatedOrSaved = "saved";
-            }
-            else
-            {
-                context.Update(pf);
-                updatedOrSaved = "updated";
-            }
-
-            pf.ProformaNumber = ProFormaNumberText.Text.Trim();
-            pf.Date = ProFormaDatePicker.Date!.Value.DateTime;
-            pf.Terms = ProFormaTermsText.Text.Trim();
-            pf.Notes = ProFormaNotesText.Text.Trim();
-
-            pf.CustomerId = customer!.Id;
-            pf.Customer = customer;
-            pf.ShippingAddress = ShipToText.Text.Trim();
-
-            foreach (ListViewItem item in ProFormaItemsList.Items)
-            {
-                if (!pf.Items.Contains((ProFormaItem)item.Tag))
-                {
-                    pf.Items.Add((ProFormaItem)item.Tag);
-                }
-            }
-
             try
             {
+                using NovaDbContext context = new NovaDbContext();
+
+                //Search for company
+                Company? dbCustomer = await context.Companies.FindAsync(customer!.Id);
+
+                if (dbCustomer == null)
+                {
+                    dialog.Title = "ERROR";
+                    msg.Text = "Company could not be saved into Pro Forma. Please try again.";
+                    await dialog.ShowAsync();
+                    return;
+                }
+
+                ProForma? pf;
+                string updatedOrSaved = "";
+
+                //Determine whether this is a new or existing proforma
+                if (_selectedProForma == null)
+                {
+                    pf = new ProForma();
+
+                    context.Add(pf);
+
+                    updatedOrSaved = "saved";
+                }
+                else
+                {
+                    //Grab the actual DB version so EF doesnt explode
+                    pf = await context.ProFormas
+                        .Include(p => p.Items)
+                        .FirstOrDefaultAsync(p => p.Id == _selectedProForma.Id);
+
+                    if (pf == null)
+                    {
+                        dialog.Title = "ERROR";
+                        msg.Text = "Pro Forma could not be found.";
+                        await dialog.ShowAsync();
+                        return;
+                    }
+
+                    updatedOrSaved = "updated";
+                }
+
+                //Fill proforma information
+                pf.ProformaNumber = ProFormaNumberText.Text.Trim();
+                pf.Date = ProFormaDatePicker.Date!.Value.DateTime;
+                pf.Terms = ProFormaTermsText.Text.Trim();
+                pf.Notes = ProFormaNotesText.Text.Trim();
+
+                pf.CustomerId = dbCustomer.Id;
+                pf.Customer = dbCustomer;
+                pf.ShippingAddress = ShipToText.Text.Trim();
+                pf.ShippingCost = shipping;
+                pf.SalesTaxRate = tax;
+
+                //Add new items and update already existing ones
+                foreach (ListViewItem item in ProFormaItemsList.Items)
+                {
+                    ProFormaItemRowData data = (ProFormaItemRowData)item.Tag;
+                    ProFormaItem pfItem = data.Item;
+
+                    //Item hasnt been saved to the DB yet
+                    if (pfItem.Id == 0)
+                    {
+                        pf.Items.Add(pfItem);
+                    }
+                    else
+                    {
+                        //Grab the DB version instead of trying to add the old obj again
+                        ProFormaItem? dbItem = pf.Items.FirstOrDefault(i => i.Id == pfItem.Id);
+
+                        if (dbItem != null)
+                        {
+                            dbItem.Quantity = pfItem.Quantity;
+                            dbItem.UnitPrice = pfItem.UnitPrice;
+
+                            //Keep the list row connected to the same obj as the selected proforma
+                            data.Item = dbItem;
+                        }
+                    }
+                }
+
                 await context.SaveChangesAsync();
 
                 _selectedProForma = pf;
@@ -137,22 +290,27 @@ namespace Nova.Views
                 dialog.Title = "SUCCESS";
                 msg.Text = $"Pro Forma was {updatedOrSaved}.";
             }
-            catch (DbUpdateException)
+            catch (Exception ex)
             {
                 dialog.Title = "ERROR";
-                msg.Text = $"Pro Forma could not be {updatedOrSaved}.";
+                msg.Text = ex.InnerException?.Message ?? ex.Message;
             }
 
             await dialog.ShowAsync();
-
         }
 
+        private void NewProFormaButton_Click(object sender, RoutedEventArgs e)
+        {
+            ClearAllFields();
+        }
+
+
+        //Pro Forma Item Events
         private async void AddPartButton_Click(object sender, RoutedEventArgs e)
         {
             DialogHelper.ProFormaPartDialogParts dialogParts = DialogHelper.CreateProFormaPartDialog(this.XamlRoot);
-            ContentDialog dialog = dialogParts.Dialog;
 
-            NovaDbContext context = new NovaDbContext();
+            ContentDialog dialog = dialogParts.Dialog;
 
             //Add event handlers to dialog searchbar
             dialogParts.PartSearchBar.TextChanged += (sender, e) => PartSearchBar_TextChanged(sender, e, dialogParts.PartSearchResults);
@@ -165,15 +323,18 @@ namespace Nova.Views
             //Add function to the primary button
             dialogParts.Dialog.PrimaryButtonClick += (sender, e) => Dialog_PrimaryButtonClick(sender, e, dialogParts);
 
-
-
-
             await dialog.ShowAsync();
-            _temporaryPart = null; //Always reset part after adding or canceling
+
+            //Always reset part after adding or canceling
+            CalculateAndDisplayTotal();
+            _temporaryPart = null;
         }
 
-
-        private async void Dialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args, DialogHelper.ProFormaPartDialogParts dialogParts)
+        private async void Dialog_PrimaryButtonClick(
+            ContentDialog sender,
+            ContentDialogButtonClickEventArgs args,
+            DialogHelper.ProFormaPartDialogParts dialogParts,
+            ProFormaItemRowData data = null!)
         {
             dialogParts.ErrorText.Text = "";
 
@@ -182,11 +343,15 @@ namespace Nova.Views
 
             int quantity;
 
+            Part? p = (data != null) ? data.Part : _temporaryPart;
+
             //Preserves placeholder if empty. (Before validation to preserve error order)
             if ((!isValidQuantity || result <= 0) && dialogParts.QuantityTextBox.Text != "")
             {
-                quantity = -1; //Just so quantity can be assigned. Never actually reaches create pf item.
-                dialogParts.ErrorText.Text = "You must enter a valid price";
+                //Just so quantity can be assigned. Never actually reaches create pf item.
+                quantity = -1;
+
+                dialogParts.ErrorText.Text = "You must enter a valid quantity.";
             }
             else if (dialogParts.QuantityTextBox.Text == "")
             {
@@ -198,7 +363,7 @@ namespace Nova.Views
             }
 
             //Validation
-            if (_temporaryPart == null)
+            if (p == null)
             {
                 dialogParts.ErrorText.Text = "A part must be selected.";
             }
@@ -207,20 +372,24 @@ namespace Nova.Views
                 dialogParts.ErrorText.Text = "You must enter a valid price";
             }
 
-
             if (dialogParts.ErrorText.Text != "")
             {
                 args.Cancel = true;
                 return;
             }
 
-            if (!CreateProFormaItem(_temporaryPart!, quantity, parsedPrice))
+            //Differentiate between adding and editing a proforma item
+            if (data == null && !CreateProFormaItem(p!, quantity, parsedPrice))
             {
                 dialogParts.ErrorText.Text = "Pro Forma item already exists";
+
                 args.Cancel = true;
                 return;
             }
-
+            else if (data != null)
+            {
+                EditProFormaItem(data, quantity, parsedPrice);
+            }
         }
 
         private void PartSearchResults_SelectionChanged(object sender, SelectionChangedEventArgs e, DialogHelper.ProFormaPartDialogParts dialogParts)
@@ -249,6 +418,16 @@ namespace Nova.Views
             TextBox searchBar = (TextBox)sender;
 
             NovaDbContext context = new NovaDbContext();
+
+            SearchHelper.LoadSearchList(list, context.Parts, searchBar.Text, hideOnEmpty: false);
+        }
+
+        private void PartSearchBar_GotFocus(object sender, RoutedEventArgs e, ListView list, TextBox searchBar)
+        {
+            list.Visibility = Visibility.Visible;
+
+            using NovaDbContext context = new NovaDbContext();
+
             SearchHelper.LoadSearchList(list, context.Parts, searchBar.Text, hideOnEmpty: false);
         }
 
@@ -257,25 +436,236 @@ namespace Nova.Views
             list.Visibility = Visibility.Collapsed;
         }
 
-        private void PartSearchBar_GotFocus(object sender, RoutedEventArgs e, ListView list, TextBox searchBar)
+        private async void RemoveProFormaItem_Click(object sender, RoutedEventArgs e)
         {
-            list.Visibility = Visibility.Visible;
-            NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(list, context.Parts, searchBar.Text, hideOnEmpty: false);
+            //Extract proformaitem from sender
+            Button button = (Button)sender;
+            ListViewItem item = (ListViewItem)button.Tag;
+            ProFormaItem pfItem = ((ProFormaItemRowData)item.Tag).Item;
+
+            //Get context
+            using NovaDbContext context = new NovaDbContext();
+
+            //Cancel button was pressed
+            if (!(await DialogHelper.ConfirmDeleteItem(this.XamlRoot, "Pro Forma item")))
+            {
+                return;
+            }
+
+            //Delete the pfItem obj. BUT distinguish between a DB item and one that hasnt been saved to the DB
+            if (pfItem.Id == 0)
+            {
+                //Never saved to DB
+                ProFormaItemsList.Items.Remove(item);
+                CalculateAndDisplayTotal();
+                return;
+            }
+
+            context.ProFormaItems.Remove(pfItem);
+
+            try
+            {
+                await context.SaveChangesAsync();
+
+                //Delete the proforma item from the ProForma list first
+                if (_selectedProForma != null)
+                {
+                    _selectedProForma.Items.Remove(pfItem);
+                }
+
+                //Remove the actual list item upon success
+                ProFormaItemsList.Items.Remove(item);
+                CalculateAndDisplayTotal();
+            }
+            catch (DbUpdateException)
+            {
+                ContentDialog d = DialogHelper.CreateDialog("ERROR", "", "Okay", this.XamlRoot);
+
+                d.Content = "Could not delete Pro Forma item. Please try again.";
+
+                await d.ShowAsync();
+            }
         }
 
-        private void RemoveProFormaItem_Click(object sender, RoutedEventArgs e)
+        private async void EditProFormaItem_Click(object sender, RoutedEventArgs e)
         {
-            throw new NotImplementedException();
+            DialogHelper.ProFormaPartDialogParts dialogParts = DialogHelper.CreateProFormaPartDialog(this.XamlRoot);
+
+            ContentDialog dialog = dialogParts.Dialog;
+
+            //Extract proforma item from the sender
+            Button button = (Button)sender;
+            ListViewItem item = (ListViewItem)button.Tag;
+            ProFormaItemRowData data = (ProFormaItemRowData)item.Tag;
+
+            ProFormaItem pfItem = data.Item;
+
+            //Edit title
+            dialog.Title = "Edit Pro Forma Item";
+
+            //Disable search bar and related items
+            dialogParts.TopDivider.Visibility = Visibility.Collapsed;
+            dialogParts.SearchBarLabel.Visibility = Visibility.Collapsed;
+            dialogParts.PartSearchBar.Visibility = Visibility.Collapsed;
+            dialogParts.PartSearchResults.Visibility = Visibility.Collapsed;
+
+            //Fill in the fields of the dialog
+            dialogParts.SelectedPartText.Text = $"{data.Part.PrimaryPartNumber} - {data.Part.PartName}";
+
+            dialogParts.QuantityTextBox.Text = pfItem.Quantity.ToString();
+
+            dialogParts.UnitPriceTextBox.Text = pfItem.UnitPrice.ToString("0.00");
+
+            //Edit primary button text
+            dialog.PrimaryButtonText = "Save Changes";
+
+            //Add the event handler
+            dialogParts.Dialog.PrimaryButtonClick += (sender, e) => Dialog_PrimaryButtonClick(sender, e, dialogParts, data);
+
+            await dialog.ShowAsync();
+            CalculateAndDisplayTotal();
         }
 
-        private void EditProFormaItem_Click(object sender, RoutedEventArgs e)
+        //Invoice Event 
+        //Invoice Event 
+        private async void CreateInvoiceButton_Click(object sender, RoutedEventArgs e)
         {
-            throw new NotImplementedException();
+            ContentDialog dialog = DialogHelper.CreateDialog("TEMP", "", "Okay", this.XamlRoot);
+            bool clickedUseInvoice = false;
+            Invoice? selectedInvoice = null;
+
+            //If pro forma doesnt exist or is not saved to the database
+            if (_selectedProForma == null || _selectedProForma.Id == 0)
+            {
+                dialog.Title = "ERROR";
+                dialog.Content = "Please save or select a Pro Forma before creating an Invoice.";
+                await dialog.ShowAsync();
+
+                return;
+            }
+
+            //Check database if there an invoice for this pro forma item
+            List<Invoice> invoices = SearchForExistingInvoice(_selectedProForma.Id);
+
+            if (invoices.Count == 0)
+            {
+                //Take directly to invoice page
+                Frame.Navigate(typeof(InvoicesPage), _selectedProForma);
+                return;
+            }
+
+            ContentDialog confirmDialog = DialogHelper.CreateDialog("Existing Invoices Found", "Yes", "Cancel", this.XamlRoot);
+            confirmDialog.SecondaryButtonText = "No";
+            confirmDialog.Content = "Would you like to use an existing Invoice?";
+
+            confirmDialog.PrimaryButtonClick += (sender, e) =>
+            {
+                if (!clickedUseInvoice)
+                {
+                    e.Cancel = true;
+                    clickedUseInvoice = true;
+
+                    ListView invoiceList = CreateInvoiceSelectionList(invoices);
+
+                    confirmDialog.Title = "Select Existing Invoice";
+                    confirmDialog.PrimaryButtonText = "Open Invoice";
+                    confirmDialog.SecondaryButtonText = "";
+                    confirmDialog.CloseButtonText = "Cancel";
+                    confirmDialog.Content = invoiceList;
+
+                    return;
+                }
+
+                //Get the selected list item
+                ListView list = (ListView)confirmDialog.Content;
+                ListViewItem? item = list.SelectedItem as ListViewItem;
+                selectedInvoice = item?.Tag as Invoice;
+
+                if (selectedInvoice == null)
+                {
+                    e.Cancel = true;
+                    confirmDialog.Title = "Please Select an Invoice";
+                    return;
+                }
+            };
+
+            ContentDialogResult result = await confirmDialog.ShowAsync();
+
+            if (result == ContentDialogResult.Primary && selectedInvoice != null)
+            {
+                Frame.Navigate(typeof(InvoicesPage), selectedInvoice);
+            }
+            else if (result == ContentDialogResult.Secondary)
+            {
+                Frame.Navigate(typeof(InvoicesPage), _selectedProForma);
+            }
+
+        }
+
+        //Customer Events
+        private void CustomerSearchBar_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            using NovaDbContext context = new NovaDbContext();
+
+            SearchHelper.LoadSearchList(CustomerSearchResults, context.Companies, CustomerSearchBar.Text, SearchHelper.CompanyFilter.Customer, hideOnEmpty: false);
+        }
+
+        private void CustomerSearchBar_GotFocus(object sender, RoutedEventArgs e)
+        {
+            CustomerSearchResults.Visibility = Visibility.Visible;
+
+            using NovaDbContext context = new NovaDbContext();
+
+            SearchHelper.LoadSearchList(CustomerSearchResults, context.Companies, CustomerSearchBar.Text, SearchHelper.CompanyFilter.Customer, hideOnEmpty: false);
+        }
+
+        private void CustomerSearchBar_LostFocus(object sender, RoutedEventArgs e)
+        {
+            CustomerSearchResults.Visibility = Visibility.Collapsed;
+        }
+
+        private void CustomerSearchResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            //Extract the customer from the list item
+            ListView list = (ListView)sender;
+            ListViewItem? item = list.SelectedItem as ListViewItem;
+            Company? customer = item?.Tag as Company;
+
+            if (item == null || customer == null)
+            {
+                _selectedCustomer = null;
+                SelectedCustomerText.Text = "";
+                return;
+            }
+
+            String selectedStr = customer.Name;
+
+            //Determine format
+            if (!string.IsNullOrWhiteSpace(customer.ContactName))
+            {
+                selectedStr += $" - {customer.ContactName}";
+            }
+
+            SelectedCustomerText.Text = selectedStr;
+            _selectedCustomer = customer;
+        }
+
+        //Summary Events
+
+        private void ShippingTotalText_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            CalculateAndDisplayTotal();
+        }
+
+        private void TaxText_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            CalculateAndDisplayTotal();
         }
 
 
         //HELPER FUNCTIONS:
+
+        //Fetches the unit price from the Link (if a customer is already selected)
         private string GetUnitPrice()
         {
             if (_selectedCustomer == null || _temporaryPart == null)
@@ -301,21 +691,81 @@ namespace Nova.Views
             return latestPrice;
         }
 
-        //Creates the actual proformaitem AND pfItem list item unless it already exists 
+        //Calculates total. Applies visual changes to subtotal and total.
+        private void CalculateAndDisplayTotal()
+        {
+            //Calculate subtotal regardless of shipping and sales tax
+            decimal subtotal = 0;
+
+            foreach (ListViewItem item in ProFormaItemsList.Items)
+            {
+                ProFormaItem? pfItem = (item.Tag as ProFormaItemRowData)?.Item;
+
+                //Safety
+                if (pfItem == null)
+                {
+                    return;
+                }
+
+                subtotal += (pfItem.UnitPrice * pfItem.Quantity);
+            }
+
+            SubtotalText.Text = subtotal.ToString("C");
+
+            //Return if shipping or tax are empty
+            if (ShippingTotalText.Text == "" || TaxText.Text == "")
+            {
+                return;
+            }
+
+            //Calculate total
+            decimal shipping;
+            decimal tax;
+
+            if (!decimal.TryParse(ShippingTotalText.Text, out shipping))
+            {
+                shipping = 0;
+            }
+
+            if (!decimal.TryParse(TaxText.Text, out tax))
+            {
+                tax = 0;
+            }
+
+            decimal total = subtotal + (subtotal * (tax / 100)) + shipping;
+
+            ProFormaTotalText.Text = total.ToString("C");
+        }
+
+        //Applies changes to the actual proformaItem and the list view item's details
+        private void EditProFormaItem(ProFormaItemRowData data, int quantity, decimal unitPrice)
+        {
+            ProFormaItem pfItem = data.Item;
+
+            pfItem.Quantity = quantity;
+            pfItem.UnitPrice = unitPrice;
+
+            //Change the listview item information
+            data.QuantityText.Text = quantity.ToString();
+            data.UnitPriceText.Text = unitPrice.ToString("C");
+            data.TotalText.Text = (quantity * unitPrice).ToString("C");
+        }
+
+        //Creates the actual proformaitem AND list view item unless it already exists
         private bool CreateProFormaItem(Part part, int quantity, decimal unitPrice)
         {
             ProFormaItem proFormaItem = new ProFormaItem();
 
             proFormaItem.PartId = part.Id;
-            proFormaItem.Part = part;
             proFormaItem.Quantity = quantity;
             proFormaItem.UnitPrice = unitPrice;
 
             //Check if part id is already in the pfi list
             foreach (ListViewItem itm in ProFormaItemsList.Items)
             {
-                int? itmPartId = (itm.Tag as ProFormaItem)?.PartId;
-                if(itmPartId == part.Id)
+                int? itmPartId = (itm.Tag as ProFormaItemRowData)?.Item.PartId;
+
+                if (itmPartId == part.Id)
                 {
                     return false;
                 }
@@ -323,7 +773,6 @@ namespace Nova.Views
 
             ListViewItem item = new ListViewItem();
 
-            item.Tag = proFormaItem;
             item.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             item.Padding = new Thickness(0);
 
@@ -427,14 +876,19 @@ namespace Nova.Views
             //DESCRIPTION
             TextBlock descriptionText = new TextBlock
             {
-                Text = part.Description,
+                Text = string.IsNullOrWhiteSpace(part.Description) ? "No Description" : part.Description,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
 
-                // Extra space on the right intentionally makes
-                // the ellipsis appear before it gets too close to Qty.
+                //Extra space on the right intentionally makes
+                //the ellipsis appear before it gets too close to Qty.
                 Margin = new Thickness(8, 0, 20, 0)
             };
+
+            if (!string.IsNullOrWhiteSpace(part.Description))
+            {
+                ToolTipService.SetToolTip(descriptionText, part.Description);
+            }
 
             Grid.SetColumn(descriptionText, 2);
 
@@ -548,9 +1002,143 @@ namespace Nova.Views
             rowBorder.Child = rowGrid;
             item.Content = rowBorder;
 
+            item.Tag = new ProFormaItemRowData
+            {
+                Item = proFormaItem,
+                Part = part,
+                QuantityText = quantityText,
+                UnitPriceText = unitPriceText,
+                TotalText = totalText
+            };
+
             ProFormaItemsList.Items.Add(item);
 
             return true;
         }
+
+        //Clears all fields and lists on the proforma sheet
+        private void ClearAllFields()
+        {
+            //Reset state variables
+            _selectedCustomer = null;
+            _selectedProForma = null;
+            _temporaryPart = null;
+
+            //Clear Pro Forma fields
+            ProFormaNumberText.Text = "";
+            ProFormaDatePicker.Date = null;
+            ProFormaTermsText.Text = "";
+            ProFormaNotesText.Text = "";
+            ShipToText.Text = "";
+
+            //Clear customer search
+            ProFormaSearchBar.Text = "";
+            ProFormaSearchResults.ItemsSource = null;
+
+            //Summary Fields
+            SubtotalText.Text = "$0.00";
+            ShippingTotalText.Text = "";
+            TaxText.Text = "";
+            ProFormaTotalText.Text = "$0.00";
+
+            //Clear item list
+            ProFormaItemsList.Items.Clear();
+        }
+
+        //Searches the database for an already existing invoice
+        private List<Invoice> SearchForExistingInvoice(int proFormaId)
+        {
+            using NovaDbContext context = new NovaDbContext();
+
+            //Get all invoices with that ID
+            return context.Invoices.Where(i => i.SourceProFormaId == proFormaId).ToList();
+        }
+
+        //Creates the selection list for chosing an invoice
+        private ListView CreateInvoiceSelectionList(List<Invoice> invoices)
+        {
+            ListView list = new ListView
+            {
+                SelectionMode = ListViewSelectionMode.Single,
+                MaxHeight = 320,
+                MinWidth = 320
+            };
+
+            foreach (Invoice invoice in invoices)
+            {
+                ListViewItem item = new ListViewItem
+                {
+                    Tag = invoice,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(0, 4, 0, 4)
+                };
+
+                Border border = new Border
+                {
+                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 41, 41, 48)),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(14)
+                };
+
+                Grid grid = new Grid();
+
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                StackPanel information = new StackPanel
+                {
+                    Spacing = 6
+                };
+
+                TextBlock invoiceNumber = new TextBlock
+                {
+                    Text = invoice.InvoiceNumber,
+                    FontSize = 16,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Colors.White)
+                };
+
+                TextBlock invoiceDate = new TextBlock
+                {
+                    Text = invoice.Date.ToString("MMM dd, yyyy"),
+                    FontSize = 13,
+                    Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 158, 158, 168))
+                };
+
+                TextBlock status = new TextBlock
+                {
+                    Text = invoice.Status,
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 200, 179, 255))
+                };
+
+                Border statusBadge = new Border
+                {
+                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 53, 42, 73)),
+                    CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(10, 5, 10, 5),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = status
+                };
+
+                information.Children.Add(invoiceNumber);
+                information.Children.Add(invoiceDate);
+
+                Grid.SetColumn(information, 0);
+                Grid.SetColumn(statusBadge, 1);
+
+                grid.Children.Add(information);
+                grid.Children.Add(statusBadge);
+
+                border.Child = grid;
+                item.Content = border;
+
+                list.Items.Add(item);
+            }
+
+            return list;
+        }
+
     }
 }

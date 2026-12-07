@@ -67,7 +67,10 @@ namespace Nova
                 {
                     ContentFrame.Navigate(typeof(ProFormaPage));
                 }
-
+                else if (clickedItem == "Invoices")
+                {
+                    ContentFrame.Navigate(typeof(InvoicesPage));
+                }
 
             }
 

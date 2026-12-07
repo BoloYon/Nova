@@ -17,6 +17,8 @@ namespace Nova.Data
         public DbSet<Price> Prices { get; set; }
         public DbSet<ProForma> ProFormas { get; set; }
         public DbSet<ProFormaItem> ProFormaItems { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<InvoiceItem> InvoiceItems { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

@@ -43,29 +43,41 @@
                     Padding="18,9"
                     Background="#7659B0"
                     Foreground="White"
-                    VerticalAlignment="Center"/>
+                    VerticalAlignment="Center"
+                    Click="NewProFormaButton_Click"/>
         </Grid>
 
 
         <!-- SEARCH -->
         <Grid Grid.Row="1"
-              Margin="0,0,0,22">
+            Margin="0,0,0,22">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="420"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <TextBox x:Name="ProFormaSearchBar"
-                     PlaceholderText="Search pro forma number or customer..."
-                     Style="{StaticResource NovaTextBoxStyle}"
-                     TextChanged="ProFormaSearchBar_TextChanged"
-                     FocusDisengaged="ProFormaSearchBar_FocusDisengaged"
-                     FocusEngaged="ProFormaSearchBar_FocusEngaged"/>
+            <TextBox
+                Grid.Row="0"
+                Grid.Column="0"
+                x:Name="ProFormaSearchBar"
+                PlaceholderText="Search pro forma number or customer..."
+                Style="{StaticResource NovaTextBoxStyle}"
+                TextChanged="ProFormaSearchBar_TextChanged"
+                GotFocus="ProFormaSearchBar_GotFocus"
+                LostFocus="ProFormaSearchBar_LostFocus"/>
 
             <ListView
+                Grid.Row="1"
+                Grid.Column="0"
                 x:Name="ProFormaSearchResults"
-                MaxHeight="180"/>
+                MaxHeight="180"
+                SelectionChanged="ProFormaSearchResults_SelectionChanged"/>
 
         </Grid>
 
@@ -167,10 +179,14 @@
 
                         <TextBox x:Name="CustomerSearchBar"
                                  PlaceholderText="Search customers..."
-                                 Style="{StaticResource NovaTextBoxStyle}"/>
+                                 Style="{StaticResource NovaTextBoxStyle}"
+                                 TextChanged="CustomerSearchBar_TextChanged"
+                                 GotFocus="CustomerSearchBar_GotFocus"
+                                 LostFocus="CustomerSearchBar_LostFocus"/>
 
                         <ListView x:Name="CustomerSearchResults"
-                                  MaxHeight="130"/>
+                                  MaxHeight="130"
+                                  SelectionChanged="CustomerSearchResults_SelectionChanged"/>
 
 
                         <TextBlock Margin="0,8,0,0"
@@ -233,35 +249,43 @@
                         </Grid>
 
 
+                        <!-- SHIPPING -->
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Text="Shipping"
-                                       Foreground="#B5B5BE"/>
+                            <TextBlock Text="Shipping $"
+                               Foreground="#B5B5BE"
+                               VerticalAlignment="Center"/>
 
-                            <TextBlock x:Name="ShippingTotalText"
-                                       Grid.Column="1"
-                                       Text="$0.00"
-                                       Foreground="White"/>
+                            <TextBox x:Name="ShippingTotalText"
+                                 Grid.Column="1"
+                                 PlaceholderText="0.00"
+                                 Style="{StaticResource NovaTextBoxStyle}"
+                                 HorizontalContentAlignment="Right"
+                                     TextChanged="ShippingTotalText_TextChanged"/>
                         </Grid>
 
 
+                        <!-- SALES TAX -->
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Text="Tax"
-                                       Foreground="#B5B5BE"/>
+                            <TextBlock Text="Sales Tax %"
+                                Foreground="#B5B5BE"
+                                VerticalAlignment="Center"/>
 
-                            <TextBlock x:Name="TaxText"
-                                       Grid.Column="1"
-                                       Text="$0.00"
-                                       Foreground="White"/>
+                            <TextBox x:Name="TaxText"
+                                 Grid.Column="1"
+                                 PlaceholderText="0.00"
+                                 Style="{StaticResource NovaTextBoxStyle}"
+                                 HorizontalContentAlignment="Right"
+                                 TextChanged="TaxText_TextChanged"/>
                         </Grid>
 
 
@@ -303,7 +327,8 @@
                         <Button x:Name="CreateInvoiceButton"
                                 Content="Create Invoice"
                                 Padding="14,10"
-                                HorizontalAlignment="Stretch"/>
+                                HorizontalAlignment="Stretch"
+                                Click="CreateInvoiceButton_Click"/>
 
                     </StackPanel>
                 </Border>

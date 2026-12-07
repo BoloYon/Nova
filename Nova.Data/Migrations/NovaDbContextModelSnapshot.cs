@@ -66,6 +66,83 @@ namespace Nova.Data.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("Nova.Data.Models.Invoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SalesTaxRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShippingAddress")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ShippingCost")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SourceProFormaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Terms")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SourceProFormaId");
+
+                    b.ToTable("Invoices");
+                });
+
+            modelBuilder.Entity("Nova.Data.Models.InvoiceItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PartId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PartId");
+
+                    b.ToTable("InvoiceItems");
+                });
+
             modelBuilder.Entity("Nova.Data.Models.Part", b =>
                 {
                     b.Property<int>("Id")
@@ -180,8 +257,14 @@ namespace Nova.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("SalesTaxRate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ShippingAddress")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ShippingCost")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Terms")
@@ -220,6 +303,42 @@ namespace Nova.Data.Migrations
                     b.HasIndex("ProFormaId");
 
                     b.ToTable("ProFormaItems");
+                });
+
+            modelBuilder.Entity("Nova.Data.Models.Invoice", b =>
+                {
+                    b.HasOne("Nova.Data.Models.Company", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nova.Data.Models.ProForma", "SourceProForma")
+                        .WithMany()
+                        .HasForeignKey("SourceProFormaId");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SourceProForma");
+                });
+
+            modelBuilder.Entity("Nova.Data.Models.InvoiceItem", b =>
+                {
+                    b.HasOne("Nova.Data.Models.Invoice", "Invoice")
+                        .WithMany("Items")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nova.Data.Models.Part", "Part")
+                        .WithMany()
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Part");
                 });
 
             modelBuilder.Entity("Nova.Data.Models.PartCompany", b =>
@@ -280,6 +399,11 @@ namespace Nova.Data.Migrations
                     b.Navigation("Part");
 
                     b.Navigation("ProForma");
+                });
+
+            modelBuilder.Entity("Nova.Data.Models.Invoice", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Nova.Data.Models.PartCompany", b =>
