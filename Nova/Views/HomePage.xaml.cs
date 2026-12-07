@@ -19,13 +19,35 @@ using Windows.Foundation.Collections;
 namespace Nova.Views
 {
     /// <summary>
-    /// An empty page that can be used on its own or navigated to within a Frame.
+    /// The home page with shortcuts to the main sections.
     /// </summary>
     public sealed partial class HomePage : Page
     {
         public HomePage()
         {
             InitializeComponent();
+        }
+
+        //EVENT HANDLERS
+
+        private void OpenPage_Click(object sender, RoutedEventArgs e)
+        {
+            Button button = (Button)sender;
+
+            Type? page = (button.Tag as string) switch
+            {
+                "CustomerPage" => typeof(CustomerPage),
+                "VendorsPage" => typeof(VendorsPage),
+                "PartsPage" => typeof(PartsPage),
+                "ProFormaPage" => typeof(ProFormaPage),
+                "InvoicesPage" => typeof(InvoicesPage),
+                _ => null
+            };
+
+            if (page != null)
+            {
+                Frame.Navigate(page);
+            }
         }
     }
 }

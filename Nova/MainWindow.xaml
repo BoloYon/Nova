@@ -17,37 +17,62 @@
 
         <NavigationView
             x:Name="MainNavigation"
+            PaneDisplayMode="Auto"
+            CompactModeThresholdWidth="0"
+            ExpandedModeThresholdWidth="1050"
+            CompactPaneLength="56"
+            OpenPaneLength="224"
             ItemInvoked="MainNavigation_ItemInvoked">
+
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1B1922"/>
+                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1B1922"/>
+                <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#EAE4F8"/>
+                <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#FFFFFF"/>
+                <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#F3E8FF"/>
+                <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#FFFFFF"/>
+                <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#2B2637"/>
+                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#373048"/>
+                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#433956"/>
+                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#C8B3FF"/>
+            </NavigationView.Resources>
 
             <NavigationView.MenuItems>
                 
                 <NavigationViewItem
                     Content="Home"
-                    Tag="Home"/>
+                    Tag="Home"
+                    Icon="Home"/>
 
                 <NavigationViewItem
                     Content="Customers"
-                    Tag="Customer"/>
+                    Tag="Customer"
+                    Icon="People"/>
 
                 <NavigationViewItem
                     Content="Vendors"
-                    Tag="Vendors"/>
+                    Tag="Vendors"
+                    Icon="Shop"/>
 
                 <NavigationViewItem
                     Content="Parts"
-                    Tag="Parts"/>
+                    Tag="Parts"
+                    Icon="AllApps"/>
 
                 <NavigationViewItem
                     Content="Pro Formas"
-                    Tag="ProFormas"/>
+                    Tag="ProFormas"
+                    Icon="Page"/>
 
                 <NavigationViewItem
                     Content="Invoices"
-                    Tag="Invoices"/>
+                    Tag="Invoices"
+                    Icon="Document"/>
 
                 <NavigationViewItem
                     Content="Reports"
-                    Tag="Reports"/>
+                    Tag="Reports"
+                    Icon="ViewAll"/>
 
             </NavigationView.MenuItems>
 

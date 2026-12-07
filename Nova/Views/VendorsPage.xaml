@@ -9,523 +9,566 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid
-        Background="#121217"
-        Padding="28">
+    <ScrollViewer Background="#121217"
+                  VerticalScrollBarVisibility="Auto"
+                  VerticalScrollMode="Auto">
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideLayout">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1100"/>
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="HeaderActionsColumn.Width" Value="Auto"/>
+                        <Setter Target="HeaderActions.(Grid.Row)" Value="0"/>
+                        <Setter Target="HeaderActions.(Grid.Column)" Value="1"/>
+                        <Setter Target="HeaderActions.Margin" Value="16,0,0,0"/>
+                        <Setter Target="PageLayout.Padding" Value="28"/>
+                        <Setter Target="DetailsColumn.Width" Value="*"/>
+                        <Setter Target="DetailsPanel.(Grid.Row)" Value="0"/>
+                        <Setter Target="DetailsPanel.(Grid.Column)" Value="1"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowLayout">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0"/>
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
+        <Grid x:Name="PageLayout"
+            Background="#121217"
+            Padding="16">
 
-        <!-- HEADER -->
-        <Grid
-            Grid.Row="0"
-            Margin="0,0,0,22">
-
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <StackPanel>
-
-                <TextBlock
-                    Text="Vendors"
-                    FontSize="30"
-                    FontWeight="SemiBold"
-                    Foreground="White"/>
-
-                <TextBlock
-                    Text="Manage suppliers, parts, and cost history"
-                    Margin="0,4,0,0"
-                    Foreground="#9E9EA8"/>
-
-            </StackPanel>
-
-            <Button
-                Grid.Column="1"
-                Content="New Vendor"
-                Padding="18,9"
-                VerticalAlignment="Center"
-                Background="#7659B0"
-                Foreground="White"
-                Click="NewVendor_Click"/>
-
-        </Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
 
-        <!-- SEARCH -->
-        <Grid
-            Grid.Row="1"
-            Margin="0,0,0,22">
+            <!-- HEADER -->
+            <Grid
+                Grid.Row="0"
+                Margin="0,0,0,22">
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="420"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-            <StackPanel>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition x:Name="HeaderActionsColumn" Width="0"/>
+                </Grid.ColumnDefinitions>
 
-                <TextBox
-                    x:Name="VendorSearchBar"
-                    PlaceholderText="Search vendors..."
-                    Style="{StaticResource NovaTextBoxStyle}"
-                    TextChanged="VendorSearchBar_TextChanged"/>
-
-                <ListView
-                    x:Name="VendorSearchResults"
-                    MaxHeight="180"
-                    Margin="0,4,0,0"
-                    SelectionChanged="VendorSearchResult_SelectionChanged"/>
-
-            </StackPanel>
-
-        </Grid>
-
-
-        <!-- MAIN CONTENT -->
-        <Grid
-            Grid.Row="2"
-            ColumnSpacing="18">
-
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.35*"/>
-                <ColumnDefinition Width="1*"/>
-            </Grid.ColumnDefinitions>
-
-
-            <!-- VENDOR INFORMATION -->
-            <Border
-                Grid.Column="0"
-                Background="#1F1F24"
-                CornerRadius="8"
-                Padding="20">
-
-                <Grid>
-
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
+                <StackPanel>
 
                     <TextBlock
-                        Grid.Row="0"
-                        Text="Vendor Information"
-                        FontSize="19"
+                        Text="Vendors"
+                        FontSize="30"
                         FontWeight="SemiBold"
-                        Foreground="#C8B3FF"
-                        Margin="0,0,0,16"/>
+                        Foreground="White"/>
 
-
-                    <!-- NAME + NUMBER -->
-                    <Grid
-                        Grid.Row="1"
-                        ColumnSpacing="12"
-                        Margin="0,0,0,12">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel
-                            Grid.Column="0"
-                            Spacing="4">
-
-                            <TextBlock FontSize="14">
-                                <Run Text="Name"/>
-                                <Run Text=" *"
-                                     Foreground="Red"/>
-                            </TextBlock>
-
-                            <TextBox
-                                x:Name="VendorNameText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                        <StackPanel
-                            Grid.Column="1"
-                            Spacing="4">
-
-                            <TextBlock FontSize="14">
-                                <Run Text="Vendor Number"/>
-                                <Run Text=" *"
-                                     Foreground="Red"/>
-                            </TextBlock>
-
-                            <TextBox
-                                x:Name="VendorNumberText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                    </Grid>
-
-
-                    <!-- CONTACT + PHONE -->
-                    <Grid
-                        Grid.Row="2"
-                        ColumnSpacing="12"
-                        Margin="0,0,0,12">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel
-                            Grid.Column="0"
-                            Spacing="4">
-
-                            <TextBlock
-                                Text="Contact Name"
-                                FontSize="14"/>
-
-                            <TextBox
-                                x:Name="ContactNameText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                        <StackPanel
-                            Grid.Column="1"
-                            Spacing="4">
-
-                            <TextBlock
-                                Text="Phone"
-                                FontSize="14"/>
-
-                            <TextBox
-                                x:Name="VendorPhoneText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                    </Grid>
-
-
-                    <!-- EMAIL + TERMS -->
-                    <Grid
-                        Grid.Row="3"
-                        ColumnSpacing="12"
-                        Margin="0,0,0,12">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel
-                            Grid.Column="0"
-                            Spacing="4">
-
-                            <TextBlock
-                                Text="Email"
-                                FontSize="14"/>
-
-                            <TextBox
-                                x:Name="VendorEmailText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                        <StackPanel
-                            Grid.Column="1"
-                            Spacing="4">
-
-                            <TextBlock
-                                Text="Terms"
-                                FontSize="14"/>
-
-                            <TextBox
-                                x:Name="VendorTermsText"
-                                Style="{StaticResource NovaTextBoxStyle}"/>
-
-                        </StackPanel>
-
-                    </Grid>
-
-
-                    <!-- ADDRESS -->
-                    <StackPanel
-                        Grid.Row="4"
-                        Spacing="4"
-                        Margin="0,0,0,12">
-
-                        <TextBlock
-                            Text="Address"
-                            FontSize="14"/>
-
-                        <TextBox
-                            x:Name="VendorAddressText"
-                            Style="{StaticResource NovaTextBoxStyle}"/>
-
-                    </StackPanel>
-
-
-                    <Rectangle
-                        Grid.Row="5"
-                        Height="1"
-                        Fill="#3C3548"
-                        Margin="0,4,0,16"/>
-
-
-                    <!-- NOTES -->
-                    <StackPanel
-                        Grid.Row="6"
-                        Spacing="4">
-
-                        <TextBlock
-                            Text="Notes"
-                            FontSize="14"/>
-
-                        <TextBox
-                            x:Name="VendorNotesText"
-                            Style="{StaticResource NovaTextBoxStyle}"
-                            AcceptsReturn="True"
-                            TextWrapping="Wrap"
-                            MinHeight="130"
-                            VerticalContentAlignment="Top"/>
-
-                    </StackPanel>
-
-
-                    <Button
-                        Grid.Row="7"
-                        Content="Save Vendor"
-                        HorizontalAlignment="Right"
-                        Margin="0,18,0,0"
-                        Padding="18,9"
-                        Background="#7659B0"
-                        Foreground="White"
-                        Click="SaveVendor_Click"/>
-
-                </Grid>
-
-            </Border>
-
-
-            <!-- PARTS SUPPLIED -->
-            <Border
-                Grid.Column="1"
-                Background="#211D29"
-                CornerRadius="8"
-                Padding="20">
-
-                <Grid>
-
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-
-                    <!-- TITLE -->
                     <TextBlock
-                        Grid.Row="0"
-                        Text="Parts Supplied"
-                        FontSize="19"
-                        FontWeight="SemiBold"
-                        Foreground="#D2C1FF"
-                        Margin="0,0,0,14"/>
+                        Text="Manage suppliers, parts, and cost history"
+                        TextWrapping="Wrap"
+                        Margin="0,4,0,0"
+                        Foreground="#9E9EA8"/>
+
+                </StackPanel>
+
+                <Button x:Name="HeaderActions"
+                    Grid.Row="1"
+                    Margin="0,12,0,0"
+                    Content="New Vendor"
+                    Padding="18,9"
+                    VerticalAlignment="Center"
+                    Background="#7659B0"
+                    Foreground="White"
+                    Click="NewVendor_Click"/>
+
+            </Grid>
 
 
-                    <!-- SEARCH -->
+            <!-- SEARCH -->
+            <Grid
+                Grid.Row="1"
+                Margin="0,0,0,22">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+
                     <TextBox
-                        Grid.Row="1"
-                        x:Name="VendorPartSearchBar"
-                        PlaceholderText="Search parts..."
+                        x:Name="VendorSearchBar"
+                        PlaceholderText="Search vendors..."
                         Style="{StaticResource NovaTextBoxStyle}"
-                        TextChanged="VendorPartSearchBar_TextChanged"
-                        Margin="0,0,0,8"/>
+                        TextChanged="VendorSearchBar_TextChanged"/>
 
-
-                    <!-- PART LIST -->
                     <ListView
-                        Grid.Row="2"
-                        x:Name="VendorPartList"
-                        MinHeight="130"
-                        MaxHeight="200"
-                        SelectionChanged="VendorPartList_SelectionChanged"
-                        Margin="0,0,0,12"/>
+                        x:Name="VendorSearchResults"
+                        MaxHeight="180"
+                        Margin="0,4,0,0"
+                        SelectionChanged="VendorSearchResult_SelectionChanged"/>
+
+                </StackPanel>
+
+            </Grid>
 
 
-                    <!-- LIST / SELECTED DIVIDER -->
-                    <Rectangle
-                        Grid.Row="3"
-                        Height="1"
-                        Fill="#443A53"
-                        Margin="0,0,0,12"/>
+            <!-- MAIN CONTENT -->
+            <Grid
+                Grid.Row="2"
+                ColumnSpacing="18"
+                RowSpacing="18">
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.35*"/>
+                    <ColumnDefinition x:Name="DetailsColumn" Width="0"/>
+                </Grid.ColumnDefinitions>
 
 
-                    <!-- SELECTED PART LABEL -->
-                    <TextBlock
-                        Grid.Row="4"
-                        Text="Selected Part"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Foreground="#B5B5BE"
-                        Margin="0,0,0,6"/>
+                <!-- VENDOR INFORMATION -->
+                <Border
+                    Grid.Column="0"
+                    Background="#1F1F24"
+                    CornerRadius="8"
+                    Padding="20">
 
+                    <Grid>
 
-                    <!-- SELECTED PART -->
-                    <Border
-                        Grid.Row="5"
-                        Background="#292730"
-                        CornerRadius="6"
-                        Padding="12"
-                        Margin="0,0,0,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
 
                         <TextBlock
-                            x:Name="SelectedVendorPartText"
-                            Text="No Part Selected"
-                            FontSize="16"
+                            Grid.Row="0"
+                            Text="Vendor Information"
+                            FontSize="19"
                             FontWeight="SemiBold"
-                            Foreground="White"/>
+                            Foreground="#C8B3FF"
+                            Margin="0,0,0,16"/>
 
-                    </Border>
+
+                        <!-- NAME + NUMBER -->
+                        <Grid
+                            Grid.Row="1"
+                            ColumnSpacing="12"
+                            Margin="0,0,0,12">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel
+                                Grid.Column="0"
+                                Spacing="4">
+
+                                <TextBlock FontSize="14">
+                                    <Run Text="Name"/>
+                                    <Run Text=" *"
+                                         Foreground="Red"/>
+                                </TextBlock>
+
+                                <TextBox
+                                    x:Name="VendorNameText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Spacing="4">
+
+                                <TextBlock FontSize="14">
+                                    <Run Text="Vendor Number"/>
+                                    <Run Text=" *"
+                                         Foreground="Red"/>
+                                </TextBlock>
+
+                                <TextBox
+                                    x:Name="VendorNumberText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                        </Grid>
 
 
-                    <!-- PART NUMBER -->
-                    <Grid
-                        Grid.Row="6"
-                        ColumnSpacing="10"
-                        Margin="0,0,0,16">
+                        <!-- CONTACT + PHONE -->
+                        <Grid
+                            Grid.Row="2"
+                            ColumnSpacing="12"
+                            Margin="0,0,0,12">
 
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
+                            <StackPanel
+                                Grid.Column="0"
+                                Spacing="4">
+
+                                <TextBlock
+                                    Text="Contact Name"
+                                    FontSize="14"/>
+
+                                <TextBox
+                                    x:Name="ContactNameText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Spacing="4">
+
+                                <TextBlock
+                                    Text="Phone"
+                                    FontSize="14"/>
+
+                                <TextBox
+                                    x:Name="VendorPhoneText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                        </Grid>
+
+
+                        <!-- EMAIL + TERMS -->
+                        <Grid
+                            Grid.Row="3"
+                            ColumnSpacing="12"
+                            Margin="0,0,0,12">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel
+                                Grid.Column="0"
+                                Spacing="4">
+
+                                <TextBlock
+                                    Text="Email"
+                                    FontSize="14"/>
+
+                                <TextBox
+                                    x:Name="VendorEmailText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Spacing="4">
+
+                                <TextBlock
+                                    Text="Terms"
+                                    FontSize="14"/>
+
+                                <TextBox
+                                    x:Name="VendorTermsText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                        </Grid>
+
+
+                        <!-- ADDRESS -->
                         <StackPanel
-                            Grid.Column="0"
-                            Spacing="4">
+                            Grid.Row="4"
+                            Spacing="4"
+                            Margin="0,0,0,12">
 
                             <TextBlock
-                                Text="Vendor Part Number"
-                                FontSize="14"
-                                Foreground="#B5B5BE"/>
+                                Text="Address"
+                                FontSize="14"/>
 
                             <TextBox
-                                x:Name="VendorPartNumberText"
+                                x:Name="VendorAddressText"
                                 Style="{StaticResource NovaTextBoxStyle}"/>
 
                         </StackPanel>
+
+
+                        <Rectangle
+                            Grid.Row="5"
+                            Height="1"
+                            Fill="#3C3548"
+                            Margin="0,4,0,16"/>
+
+
+                        <!-- NOTES -->
+                        <StackPanel
+                            Grid.Row="6"
+                            Spacing="4">
+
+                            <TextBlock
+                                Text="Notes"
+                                FontSize="14"/>
+
+                            <TextBox
+                                x:Name="VendorNotesText"
+                                Style="{StaticResource NovaTextBoxStyle}"
+                                AcceptsReturn="True"
+                                TextWrapping="Wrap"
+                                MinHeight="130"
+                                VerticalContentAlignment="Top"/>
+
+                        </StackPanel>
+
 
                         <Button
-                            Grid.Column="1"
-                            Content="Save"
-                            VerticalAlignment="Bottom"
-                            Padding="14,8"
-                            Background="Transparent"
-                            BorderBrush="#7659B0"
-                            BorderThickness="1"
-                            Foreground="#D8D0F0"
-                            Click="SaveVendorPartNumber_Click"/>
+                            Grid.Row="7"
+                            Content="Save Vendor"
+                            HorizontalAlignment="Right"
+                            Margin="0,18,0,0"
+                            Padding="18,9"
+                            Background="#7659B0"
+                            Foreground="White"
+                            Click="SaveVendor_Click"/>
 
                     </Grid>
 
-
-                    <!-- COST SECTION DIVIDER -->
-                    <Rectangle
-                        Grid.Row="7"
-                        Height="1"
-                        Fill="#443A53"
-                        Margin="0,2,0,16"/>
+                </Border>
 
 
-                    <!-- COST + HISTORY -->
-                    <StackPanel
-                        Grid.Row="8"
-                        Spacing="12">
+                <!-- PARTS SUPPLIED -->
+                <Border x:Name="DetailsPanel"
+                    Grid.Row="1"
+                    Background="#211D29"
+                    CornerRadius="8"
+                    Padding="20">
 
+                    <Grid>
+
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+
+                        <!-- TITLE -->
                         <TextBlock
-                            Text="Cost &amp; History"
-                            FontSize="17"
+                            Grid.Row="0"
+                            Text="Parts Supplied"
+                            FontSize="19"
                             FontWeight="SemiBold"
-                            Foreground="#D2C1FF"/>
+                            Foreground="#D2C1FF"
+                            Margin="0,0,0,14"/>
 
-                        <Grid>
+
+                        <!-- SEARCH -->
+                        <TextBox
+                            Grid.Row="1"
+                            x:Name="VendorPartSearchBar"
+                            PlaceholderText="Search parts..."
+                            Style="{StaticResource NovaTextBoxStyle}"
+                            TextChanged="VendorPartSearchBar_TextChanged"
+                            Margin="0,0,0,8"/>
+
+
+                        <!-- PART LIST -->
+                        <ListView
+                            Grid.Row="2"
+                            x:Name="VendorPartList"
+                            MinHeight="130"
+                            MaxHeight="200"
+                            SelectionChanged="VendorPartList_SelectionChanged"
+                            Margin="0,0,0,12"/>
+
+
+                        <!-- LIST / SELECTED DIVIDER -->
+                        <Rectangle
+                            Grid.Row="3"
+                            Height="1"
+                            Fill="#443A53"
+                            Margin="0,0,0,12"/>
+
+
+                        <!-- SELECTED PART LABEL -->
+                        <TextBlock
+                            Grid.Row="4"
+                            Text="Selected Part"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="#B5B5BE"
+                            Margin="0,0,0,6"/>
+
+
+                        <!-- SELECTED PART -->
+                        <Border
+                            Grid.Row="5"
+                            Background="#292730"
+                            CornerRadius="6"
+                            Padding="12"
+                            Margin="0,0,0,14">
+
+                            <TextBlock
+                                x:Name="SelectedVendorPartText"
+                                Text="No Part Selected"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Foreground="White"/>
+
+                        </Border>
+
+
+                        <!-- PART NUMBER -->
+                        <Grid
+                            Grid.Row="6"
+                            ColumnSpacing="10"
+                            Margin="0,0,0,16">
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock
-                                Text="Latest Cost"
-                                FontSize="15"
-                                FontWeight="SemiBold"
-                                Foreground="White"/>
+                            <StackPanel
+                                Grid.Column="0"
+                                Spacing="4">
 
-                            <TextBlock
-                                x:Name="LatestVendorCostText"
+                                <TextBlock
+                                    Text="Vendor Part Number"
+                                    FontSize="14"
+                                    Foreground="#B5B5BE"/>
+
+                                <TextBox
+                                    x:Name="VendorPartNumberText"
+                                    Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            </StackPanel>
+
+                            <Button
                                 Grid.Column="1"
-                                Text="$0.00"
-                                FontSize="20"
-                                FontWeight="SemiBold"
-                                Foreground="#C8B3FF"/>
+                                Content="Save"
+                                VerticalAlignment="Bottom"
+                                Padding="14,8"
+                                Background="Transparent"
+                                BorderBrush="#7659B0"
+                                BorderThickness="1"
+                                Foreground="#D8D0F0"
+                                Click="SaveVendorPartNumber_Click"/>
 
                         </Grid>
 
 
-                        <TextBlock
-                            Text="Cost History"
-                            FontSize="15"
-                            FontWeight="SemiBold"
+                        <!-- COST SECTION DIVIDER -->
+                        <Rectangle
+                            Grid.Row="7"
+                            Height="1"
+                            Fill="#443A53"
+                            Margin="0,2,0,16"/>
+
+
+                        <!-- COST + HISTORY -->
+                        <StackPanel
+                            Grid.Row="8"
+                            Spacing="12">
+
+                            <TextBlock
+                                Text="Cost &amp; History"
+                                FontSize="17"
+                                FontWeight="SemiBold"
+                                Foreground="#D2C1FF"/>
+
+                            <Grid>
+
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock
+                                    Text="Latest Cost"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    Foreground="White"/>
+
+                                <TextBlock
+                                    x:Name="LatestVendorCostText"
+                                    Grid.Column="1"
+                                    Text="$0.00"
+                                    FontSize="20"
+                                    FontWeight="SemiBold"
+                                    Foreground="#C8B3FF"/>
+
+                            </Grid>
+
+
+                            <TextBlock
+                                Text="Cost History"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Foreground="White"
+                                Margin="0,6,0,0"/>
+
+                            <ListView
+                                x:Name="VendorPriceHistoryList"
+                                MinHeight="90"
+                                MaxHeight="180"
+                                VerticalAlignment="Top"/>
+
+                        </StackPanel>
+
+
+                        <!-- FLEXIBLE SPACE -->
+                        <Grid Grid.Row="9"/>
+
+
+                        <!-- ADD COST -->
+                        <Button
+                            Grid.Row="10"
+                            Content="Add Cost"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,16,0,0"
+                            Padding="14,9"
+                            Background="#7659B0"
                             Foreground="White"
-                            Margin="0,6,0,0"/>
+                            Click="AddVendorCost_Click"/>
 
-                        <ListView
-                            x:Name="VendorPriceHistoryList"
-                            MinHeight="90"
-                            MaxHeight="180"
-                            VerticalAlignment="Top"/>
+                    </Grid>
 
-                    </StackPanel>
+                </Border>
 
-
-                    <!-- FLEXIBLE SPACE -->
-                    <Grid Grid.Row="9"/>
-
-
-                    <!-- ADD COST -->
-                    <Button
-                        Grid.Row="10"
-                        Content="Add Cost"
-                        HorizontalAlignment="Stretch"
-                        Margin="0,16,0,0"
-                        Padding="14,9"
-                        Background="#7659B0"
-                        Foreground="White"
-                        Click="AddVendorCost_Click"/>
-
-                </Grid>
-
-            </Border>
+            </Grid>
 
         </Grid>
 
-    </Grid>
+    </ScrollViewer>
 
 </Page>

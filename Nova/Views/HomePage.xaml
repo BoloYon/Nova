@@ -8,12 +8,151 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid>
+    <Page.Resources>
 
-        <TextBlock
-            Text="Home!"
-            FontSize="32"/>
-           
+        <Style x:Key="HomeShortcutStyle"
+               TargetType="Button">
 
-    </Grid>
+            <Setter Property="Background" Value="#282530"/>
+            <Setter Property="BorderBrush" Value="#443A53"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Foreground" Value="#F3F0FF"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="MinHeight" Value="44"/>
+
+        </Style>
+
+    </Page.Resources>
+
+    <ScrollViewer Background="#121217"
+                  VerticalScrollBarVisibility="Auto"
+                  VerticalScrollMode="Auto">
+
+        <Grid Padding="28">
+
+            <StackPanel Spacing="18"
+                        HorizontalAlignment="Left"
+                        MaxWidth="560">
+
+                <!-- HEADER -->
+                <TextBlock Text="Welcome to Nova"
+                           FontSize="30"
+                           FontWeight="SemiBold"
+                           Foreground="White"
+                           TextWrapping="Wrap"/>
+
+                <!-- SHORTCUTS -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Quick Access"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"/>
+
+                        <Button Style="{StaticResource HomeShortcutStyle}"
+                                Tag="CustomerPage"
+                                Click="OpenPage_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="12">
+
+                                <SymbolIcon Symbol="People"
+                                            Foreground="#C8B3FF"
+                                            VerticalAlignment="Center"/>
+
+                                <TextBlock Text="Customers"
+                                           VerticalAlignment="Center"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                        <Button Style="{StaticResource HomeShortcutStyle}"
+                                Tag="VendorsPage"
+                                Click="OpenPage_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="12">
+
+                                <SymbolIcon Symbol="Shop"
+                                            Foreground="#C8B3FF"
+                                            VerticalAlignment="Center"/>
+
+                                <TextBlock Text="Vendors"
+                                           VerticalAlignment="Center"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                        <Button Style="{StaticResource HomeShortcutStyle}"
+                                Tag="PartsPage"
+                                Click="OpenPage_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="12">
+
+                                <SymbolIcon Symbol="AllApps"
+                                            Foreground="#C8B3FF"
+                                            VerticalAlignment="Center"/>
+
+                                <TextBlock Text="Parts"
+                                           VerticalAlignment="Center"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                        <Button Style="{StaticResource HomeShortcutStyle}"
+                                Tag="ProFormaPage"
+                                Click="OpenPage_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="12">
+
+                                <SymbolIcon Symbol="Page"
+                                            Foreground="#C8B3FF"
+                                            VerticalAlignment="Center"/>
+
+                                <TextBlock Text="Pro Formas"
+                                           VerticalAlignment="Center"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                        <Button Style="{StaticResource HomeShortcutStyle}"
+                                Tag="InvoicesPage"
+                                Click="OpenPage_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="12">
+
+                                <SymbolIcon Symbol="Document"
+                                            Foreground="#C8B3FF"
+                                            VerticalAlignment="Center"/>
+
+                                <TextBlock Text="Invoices"
+                                           VerticalAlignment="Center"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                    </StackPanel>
+
+                </Border>
+
+            </StackPanel>
+
+        </Grid>
+
+    </ScrollViewer>
 </Page>

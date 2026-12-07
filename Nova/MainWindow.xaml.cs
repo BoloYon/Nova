@@ -23,61 +23,52 @@ namespace Nova
         public MainWindow()
         {
             InitializeComponent();
+            ContentFrame.Navigated += ContentFrame_Navigated;
+            ContentFrame.Navigate(typeof(HomePage));
         }
-
-        //State Variables
-        string? prevItem = null;
 
         //Event Handlers
 
         private void MainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
-
             string? clickedItem = args.InvokedItemContainer?.Tag?.ToString();
-
-            //Safety Check
-            if (clickedItem == null) 
-            {
-                return;
-            }
+            Type? page = GetPageType(clickedItem);
 
             //Avoid refreshing the same page from the side-bar
-            if (prevItem != clickedItem) {
-
-                if (clickedItem == "Home")
-                {
-                    ContentFrame.Navigate(typeof(HomePage));
-                }
-
-                else if (clickedItem == "Customer")
-                {
-                    ContentFrame.Navigate(typeof(CustomerPage));
-                }
-
-                else if (clickedItem == "Vendors")
-                {
-                    ContentFrame.Navigate(typeof(VendorsPage));
-                }
-
-                else if (clickedItem == "Parts")
-                {
-                    ContentFrame.Navigate(typeof(PartsPage));
-                }
-                else if (clickedItem == "ProFormas")
-                {
-                    ContentFrame.Navigate(typeof(ProFormaPage));
-                }
-                else if (clickedItem == "Invoices")
-                {
-                    ContentFrame.Navigate(typeof(InvoicesPage));
-                }
-
+            if (page != null && ContentFrame.CurrentSourcePageType != page)
+            {
+                ContentFrame.Navigate(page);
             }
+        }
 
-            prevItem = clickedItem;
+        private void ContentFrame_Navigated(object sender, NavigationEventArgs e)
+        {
+            //Update the side-bar when a page navigates directly
+            NavigationViewItem? item = MainNavigation.MenuItems
+                .OfType<NavigationViewItem>()
+                .FirstOrDefault(i => GetPageType(i.Tag?.ToString()) == e.SourcePageType);
+
+            if (item != null)
+            {
+                MainNavigation.SelectedItem = item;
+            }
         }
 
         //Helper Functions
+
+        private Type? GetPageType(string? tag)
+        {
+            return tag switch
+            {
+                "Home" => typeof(HomePage),
+                "Customer" => typeof(CustomerPage),
+                "Vendors" => typeof(VendorsPage),
+                "Parts" => typeof(PartsPage),
+                "ProFormas" => typeof(ProFormaPage),
+                "Invoices" => typeof(InvoicesPage),
+                _ => null
+            };
+        }
     }
 
 }
