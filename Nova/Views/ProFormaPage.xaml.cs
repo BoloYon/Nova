@@ -54,6 +54,16 @@ namespace Nova.Views
 
 
         //EVENT HANDLERS
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+
+            if(e.Parameter is ProForma pf)
+            {
+                LoadProForma(pf.Id);
+            }
+        }
+
         //Pro Forma Events
         private void ProFormaSearchBar_TextChanged(object sender, TextChangedEventArgs e)
         {
@@ -87,6 +97,11 @@ namespace Nova.Views
                 return;
             }
 
+            LoadProForma(selectedPf.Id);
+        }
+
+        private void LoadProForma(int proFormaId)
+        {
             //Reload everything the proforma needs
             using NovaDbContext context = new NovaDbContext();
 
@@ -94,7 +109,7 @@ namespace Nova.Views
                 .Include(p => p.Customer)
                 .Include(p => p.Items)
                     .ThenInclude(i => i.Part)
-                .FirstOrDefault(p => p.Id == selectedPf.Id);
+                .FirstOrDefault(p => p.Id == proFormaId);
 
             if (pf == null)
             {

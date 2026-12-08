@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Nova"
+    xmlns:models="using:Nova.Data.Models"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -25,24 +26,125 @@
 
         </Style>
 
+        <DataTemplate x:Key="HomeInvoiceTemplate"
+                      x:DataType="models:Invoice">
+
+            <Grid ColumnSpacing="16"
+                  Padding="0,10">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="4">
+
+                    <TextBlock Text="{x:Bind InvoiceNumber}"
+                               FontWeight="SemiBold"
+                               Foreground="#F3F0FF"
+                               TextWrapping="Wrap"/>
+
+                    <TextBlock Text="{x:Bind Customer.Name}"
+                               Foreground="#9E9EA8"
+                               TextWrapping="Wrap"/>
+
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Spacing="4">
+
+                    <TextBlock Text="{x:Bind Status}"
+                               Foreground="#C8B3FF"
+                               HorizontalAlignment="Right"/>
+
+                    <TextBlock Text="{x:Bind Date.ToShortDateString()}"
+                               Foreground="#9E9EA8"
+                               HorizontalAlignment="Right"/>
+
+                </StackPanel>
+
+            </Grid>
+
+        </DataTemplate>
+
+        <DataTemplate x:Key="FollowUpInvoiceTemplate">
+
+            <Grid ColumnSpacing="16"
+                  Padding="0,10">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="4">
+
+                    <TextBlock Text="{Binding Invoice.InvoiceNumber}"
+                               FontWeight="SemiBold"
+                               Foreground="#F3F0FF"
+                               TextWrapping="Wrap"/>
+
+                    <TextBlock Text="{Binding Invoice.Customer.Name}"
+                               Foreground="#9E9EA8"
+                               TextWrapping="Wrap"/>
+
+                </StackPanel>
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding AmountText}"
+                           Foreground="#F3F0FF"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="2"
+                            Spacing="4">
+
+                    <TextBlock Text="{Binding Invoice.Status}"
+                               Foreground="#C8B3FF"
+                               HorizontalAlignment="Right"/>
+
+                    <TextBlock Text="{Binding DateText}"
+                               Foreground="#9E9EA8"
+                               HorizontalAlignment="Right"/>
+
+                </StackPanel>
+
+            </Grid>
+
+        </DataTemplate>
+
     </Page.Resources>
 
     <ScrollViewer Background="#121217"
                   VerticalScrollBarVisibility="Auto"
                   VerticalScrollMode="Auto">
 
-        <Grid Padding="28">
+        <Grid Padding="28"
+              SizeChanged="HomeLayout_SizeChanged">
 
-            <StackPanel Spacing="18"
-                        HorizontalAlignment="Left"
-                        MaxWidth="560">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-                <!-- HEADER -->
-                <TextBlock Text="Welcome to Nova"
-                           FontSize="30"
-                           FontWeight="SemiBold"
-                           Foreground="White"
-                           TextWrapping="Wrap"/>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="RecentColumn" Width="*"/>
+                <ColumnDefinition x:Name="FollowUpColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- HEADER -->
+            <TextBlock Text="Welcome to Nova"
+                       Grid.ColumnSpan="2"
+                       Margin="0,0,0,18"
+                       FontSize="30"
+                       FontWeight="SemiBold"
+                       Foreground="White"
+                       TextWrapping="Wrap"/>
+
+            <StackPanel Grid.Row="1"
+                        Spacing="18">
 
                 <!-- SHORTCUTS -->
                 <Border Background="#1F1F24"
@@ -145,6 +247,227 @@
                             </StackPanel>
 
                         </Button>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- RECENT INVOICES -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Recent Invoices"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"/>
+
+                        <TextBlock x:Name="NoRecentInvoicesText"
+                                   Text="No invoices yet."
+                                   Foreground="#9E9EA8"
+                                   TextWrapping="Wrap"/>
+
+                        <ListView x:Name="RecentInvoicesList"
+                                  IsItemClickEnabled="True"
+                                  ItemClick="OpenInvoice_ItemClick"
+                                  SelectionMode="None"
+                                  ItemTemplate="{StaticResource HomeInvoiceTemplate}"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- RECENT PRO FORMAS -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Recent Pro Formas"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"/>
+
+                        <TextBlock x:Name="NoRecentProFormasText"
+                                   Text="No pro formas yet."
+                                   Foreground="#9E9EA8"
+                                   TextWrapping="Wrap"/>
+
+                        <ListView x:Name="RecentProFormasList"
+                                  IsItemClickEnabled="True"
+                                  ItemClick="RecentProFormasList_ItemClick"
+                                  SelectionMode="None">
+
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ProForma">
+
+                                    <Grid ColumnSpacing="16"
+                                          Padding="0,10">
+
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Spacing="4">
+
+                                            <TextBlock Text="{x:Bind ProformaNumber}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#F3F0FF"
+                                                       TextWrapping="Wrap"/>
+
+                                            <TextBlock Text="{x:Bind Customer.Name}"
+                                                       Foreground="#9E9EA8"
+                                                       TextWrapping="Wrap"/>
+
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{x:Bind Date.ToShortDateString()}"
+                                                   Foreground="#9E9EA8"
+                                                   VerticalAlignment="Center"/>
+
+                                    </Grid>
+
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+
+                        </ListView>
+
+                    </StackPanel>
+
+                </Border>
+
+            </StackPanel>
+
+            <StackPanel x:Name="FollowUpPanel"
+                        Grid.Row="2"
+                        Margin="0,18,0,0"
+                        Spacing="18"
+                        VerticalAlignment="Top">
+
+                <!-- INVOICES TO FOLLOW UP -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20"
+                        VerticalAlignment="Top">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Invoices to Follow Up"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"
+                                   TextWrapping="Wrap"/>
+
+                        <TextBlock x:Name="FollowUpCountsText"
+                                   Foreground="#9E9EA8"
+                                   TextWrapping="Wrap"
+                                   Visibility="Collapsed"/>
+
+                        <TextBlock x:Name="NoFollowUpInvoicesText"
+                                   Text="No sent or overdue invoices."
+                                   Foreground="#9E9EA8"
+                                   TextWrapping="Wrap"/>
+
+                        <ListView x:Name="FollowUpInvoicesList"
+                                  Margin="4,4,4,6"
+                                  Padding="6"
+                                  Background="#17171B"
+                                  BorderBrush="#443A53"
+                                  BorderThickness="1"
+                                  CornerRadius="6"
+                                  Visibility="{Binding Visibility, ElementName=FollowUpCountsText}"
+                                  IsItemClickEnabled="True"
+                                  ItemClick="OpenInvoice_ItemClick"
+                                  SelectionMode="None"
+                                  ItemTemplate="{StaticResource FollowUpInvoiceTemplate}">
+
+                            <ListView.Resources>
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver"
+                                                 Color="#373048"/>
+                            </ListView.Resources>
+
+                        </ListView>
+
+                        <Button x:Name="ShowAllFollowUpButton"
+                                Content="View all"
+                                Style="{StaticResource HomeShortcutStyle}"
+                                Visibility="Collapsed"
+                                Click="ShowAllFollowUpButton_Click"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- DRAFT INVOICES -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Draft Invoices"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"/>
+
+                        <TextBlock x:Name="NoDraftInvoicesText"
+                                   Text="No draft invoices."
+                                   Foreground="#9E9EA8"/>
+
+                        <ListView x:Name="DraftInvoicesList"
+                                  IsItemClickEnabled="True"
+                                  ItemClick="OpenInvoice_ItemClick"
+                                  SelectionMode="None"
+                                  ItemTemplate="{StaticResource HomeInvoiceTemplate}"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- START NEW WORK -->
+                <Border Background="#1F1F24"
+                        CornerRadius="8"
+                        Padding="20">
+
+                    <StackPanel Spacing="10">
+
+                        <TextBlock Text="Start New"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="#C8B3FF"/>
+
+                        <Grid ColumnSpacing="10"
+                              RowSpacing="10"
+                              HorizontalAlignment="Left">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Button Content="New Pro Forma"
+                                    Tag="ProFormaPage"
+                                    Style="{StaticResource HomeShortcutStyle}"
+                                    Click="OpenPage_Click"/>
+
+                            <Button x:Name="NewInvoiceShortcut"
+                                    Grid.Row="1"
+                                    Content="New Invoice"
+                                    Tag="InvoicesPage"
+                                    Style="{StaticResource HomeShortcutStyle}"
+                                    Click="OpenPage_Click"/>
+
+                        </Grid>
 
                     </StackPanel>
 
