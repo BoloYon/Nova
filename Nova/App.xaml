@@ -11,15 +11,49 @@
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
+            <local:NovaFontSizes x:Key="NovaFonts"/>
+            <SolidColorBrush x:Key="NovaOnAccentBrush" Color="White"/>
+            <SolidColorBrush x:Key="NovaCanvasBrush" Color="#121217"/>
+            <SolidColorBrush x:Key="NovaSidebarBrush" Color="#1A1822"/>
+            <SolidColorBrush x:Key="NovaSurfaceBrush" Color="#201E27"/>
+            <SolidColorBrush x:Key="NovaInsetBrush" Color="#19171F"/>
+            <SolidColorBrush x:Key="NovaTintedSurfaceBrush" Color="#211D29"/>
+            <SolidColorBrush x:Key="NovaSectionBrush" Color="#292430"/>
+            <SolidColorBrush x:Key="NovaHoverBrush" Color="#2B2637"/>
+            <SolidColorBrush x:Key="NovaSelectedBrush" Color="#372E49"/>
+            <SolidColorBrush x:Key="NovaSelectedHoverBrush" Color="#433956"/>
+            <SolidColorBrush x:Key="NovaBorderBrush" Color="#494052"/>
+            <SolidColorBrush x:Key="NovaInputBorderBrush" Color="#4E426F"/>
+            <SolidColorBrush x:Key="NovaAccentBrush" Color="#7558AE"/>
+            <SolidColorBrush x:Key="NovaAccentTextBrush" Color="#D1BCFF"/>
+            <SolidColorBrush x:Key="NovaTextBrush" Color="#F5F1FB"/>
+            <SolidColorBrush x:Key="NovaMutedBrush" Color="#BBB2C7"/>
+            <SolidColorBrush x:Key="NovaDangerBrush" Color="#FFB1BB"/>
+            <SolidColorBrush x:Key="NovaDangerBorderBrush" Color="#A45D6C"/>
+            <SolidColorBrush x:Key="NovaMonthBrush" Color="#352C45"/>
+            <SolidColorBrush x:Key="NovaMonthBorderBrush" Color="#6E598E"/>
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1A1822"/>
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1A1822"/>
+            <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#F5F1FB"/>
+            <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#F5F1FB"/>
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#F5F1FB"/>
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#F5F1FB"/>
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#2B2637"/>
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#372E49"/>
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#433956"/>
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#D1BCFF"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#372E49"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#433956"/>
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#2B2637"/>
 
                 <Style
                     x:Key="NovaTextBoxStyle"
                     TargetType="TextBox">
 
-                    <Setter Property="Background" Value="#17171B"/>
-                    <Setter Property="BorderBrush" Value="#4E426F"/>
+                    <Setter Property="Background" Value="{StaticResource NovaInsetBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource NovaInputBorderBrush}"/>
                     <Setter Property="BorderThickness" Value="1"/>
-                    <Setter Property="Foreground" Value="#F3F0FF"/>
+                    <Setter Property="Foreground" Value="{StaticResource NovaTextBrush}"/>
                     <Setter Property="CornerRadius" Value="4"/>
 
                 </Style>
@@ -28,10 +62,10 @@
                     x:Key="NovaComboBoxStyle"
                     TargetType="ComboBox">
 
-                    <Setter Property="Background" Value="#17171B"/>
-                    <Setter Property="BorderBrush" Value="#4E426F"/>
+                    <Setter Property="Background" Value="{StaticResource NovaInsetBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource NovaInputBorderBrush}"/>
                     <Setter Property="BorderThickness" Value="1"/>
-                    <Setter Property="Foreground" Value="#F3F0FF"/>
+                    <Setter Property="Foreground" Value="{StaticResource NovaTextBrush}"/>
                     <Setter Property="CornerRadius" Value="4"/>
 
                 </Style>
@@ -40,9 +74,9 @@
                        TargetType="Button">
 
                     <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="BorderBrush" Value="#A45D6C"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource NovaDangerBorderBrush}"/>
                     <Setter Property="BorderThickness" Value="1"/>
-                    <Setter Property="Foreground" Value="#F7ACB6"/>
+                    <Setter Property="Foreground" Value="{StaticResource NovaDangerBrush}"/>
                     <Setter Property="Padding" Value="14,9"/>
                     <Setter Property="CornerRadius" Value="4"/>
 
@@ -51,7 +85,7 @@
                 <Style x:Key="NovaRecordTabStyle"
                        TargetType="Button">
                     <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="#B9B1C4"/>
+                    <Setter Property="Foreground" Value="{StaticResource NovaMutedBrush}"/>
                     <Setter Property="BorderBrush" Value="Transparent"/>
                     <Setter Property="BorderThickness" Value="0,0,0,2"/>
                     <Setter Property="Padding" Value="10,8"/>

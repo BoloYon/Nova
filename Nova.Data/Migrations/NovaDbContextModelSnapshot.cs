@@ -61,6 +61,12 @@ namespace Nova.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsCustomerArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsVendorArchived")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.ToTable("Companies");
@@ -104,6 +110,16 @@ namespace Nova.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Terms")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastFollowUpDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastFollowUpNote")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -180,6 +196,9 @@ namespace Nova.Data.Migrations
                     b.Property<string>("UnitType")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

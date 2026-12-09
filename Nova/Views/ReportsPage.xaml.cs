@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Nova.Data;
 using Nova.Data.Models;
+using Nova.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,13 +26,15 @@ namespace Nova.Views
         private ReportType _selectedReport = ReportType.InvoiceActivity;
         private bool _pageReady;
 
-        private readonly SolidColorBrush _muted = new SolidColorBrush(ColorHelper.FromArgb(255, 187, 178, 199));
-        private readonly SolidColorBrush _lavender = new SolidColorBrush(ColorHelper.FromArgb(255, 209, 188, 255));
-        private readonly SolidColorBrush _line = new SolidColorBrush(ColorHelper.FromArgb(255, 69, 59, 83));
+        private readonly SolidColorBrush _muted = NovaAppearance.Brush("Muted");
+        private readonly SolidColorBrush _lavender = NovaAppearance.Brush("AccentText");
+        private readonly SolidColorBrush _line = NovaAppearance.Brush("Border");
 
         public ReportsPage()
         {
             InitializeComponent();
+            NovaReportRange range = NovaAppearance.Preferences.DefaultReportRange;
+            DateRangeComboBox.SelectedIndex = Enum.IsDefined(range) ? (int)range : 0;
         }
 
         //EVENT HANDLERS
@@ -124,27 +127,29 @@ namespace Nova.Views
             }
 
             //Calculate money in decimal using the same formula as the invoice page
+            DateTime today = DateTime.Today;
             var invoices = query.Include(i => i.Customer).Include(i => i.Items)
                     .ToList()
-                    .Select(i => new { Invoice = i, Total = GetInvoiceTotal(i) })
+                    .Select(i => new { Invoice = i, Total = GetInvoiceTotal(i), Status = InvoiceFollowUpHelper.EffectiveStatus(i, today) })
                     .ToList();
 
-            var open = invoices.Where(i => i.Invoice.Status != "Paid").ToList();
+            var open = invoices.Where(i => i.Status != "Paid").ToList();
             decimal openTotal = open.Sum(i => i.Total);
 
             if (_selectedReport == ReportType.OpenInvoices)
             {
-                SetReportHeader("Open invoices", "By invoice date, with overdue invoices first", "Invoice", "Status", "Amount");
+                SetReportHeader("Open invoices", "Overdue invoices first. Date range uses the invoice date.", "Invoice", "Status and follow-up", "Amount");
                 AddSummary("Open balance", openTotal.ToString("C"));
-                AddSummary("Marked overdue", open.Where(i => i.Invoice.Status == "Overdue").Sum(i => i.Total).ToString("C"));
+                AddSummary("Overdue balance", open.Where(i => i.Status == "Overdue").Sum(i => i.Total).ToString("C"));
                 AddSummary("Open invoices", open.Count.ToString());
 
-                foreach (var row in open.OrderByDescending(i => i.Invoice.Status == "Overdue")
+                foreach (var row in open.OrderByDescending(i => i.Status == "Overdue")
                         .ThenBy(i => i.Invoice.Date).ThenBy(i => i.Invoice.Id))
                 {
-                    AddReportRow(row.Invoice.InvoiceNumber, row.Invoice.Customer.Name,
-                        row.Invoice.Status, row.Invoice.Date.ToShortDateString(), row.Total.ToString("C"),
-                        row.Invoice.Status == "Overdue");
+                    AddReportRow(row.Invoice.InvoiceNumber, FormatCustomerContact(row.Invoice.Customer.Name, row.Invoice.Customer.Phone),
+                        row.Status, InvoiceFollowUpHelper.DueText(row.Invoice, today) + "\n" +
+                        InvoiceFollowUpHelper.LastFollowUpText(row.Invoice.LastFollowUpDate), row.Total.ToString("C"),
+                        row.Status == "Overdue");
                 }
 
                 return;
@@ -152,7 +157,7 @@ namespace Nova.Views
 
             SetReportHeader("Invoices by customer", "Saved invoices with a status of Sent, Overdue, or Paid", "Customer", "Invoices", "Invoiced");
             AddSummary("Invoiced", invoices.Sum(i => i.Total).ToString("C"));
-            AddSummary("Marked paid", invoices.Where(i => i.Invoice.Status == "Paid").Sum(i => i.Total).ToString("C"));
+            AddSummary("Marked paid", invoices.Where(i => i.Status == "Paid").Sum(i => i.Total).ToString("C"));
             AddSummary("Open balance", openTotal.ToString("C"));
 
             var customers = invoices.GroupBy(i => new { i.Invoice.CustomerId, i.Invoice.Customer.Name })
@@ -183,8 +188,8 @@ namespace Nova.Views
                     .ToList();
 
             SetReportHeader("Vendor cost history", "Recorded unit prices on vendor and shared customer/vendor links", "Part", "Vendor", "Unit cost");
-            AddSummary("Cost entries", prices.Count.ToString());
-            AddSummary("Parts with cost entries", prices.Select(p => p.PartCompany.PartId).Distinct().Count().ToString());
+            AddSummary("Total cost entries", prices.Count.ToString());
+            AddSummary("Unique parts", prices.Select(p => p.PartCompany.PartId).Distinct().Count().ToString());
 
             foreach (Price price in prices)
             {
@@ -195,6 +200,11 @@ namespace Nova.Views
             }
         }
 
+        private static string FormatCustomerContact(string name, string phone)
+        {
+            return string.IsNullOrWhiteSpace(phone) ? name : $"{name} · {phone.Trim()}";
+        }
+
         private static decimal GetInvoiceTotal(Invoice inv)
         {
             decimal subtotal = inv.Items.Sum(i => i.Quantity * i.UnitPrice);
@@ -203,7 +213,7 @@ namespace Nova.Views
 
         private void SetReportTab(Button tab, bool selected)
         {
-            tab.Background = new SolidColorBrush(selected ? ColorHelper.FromArgb(255, 45, 38, 57) : Colors.Transparent);
+            tab.Background = selected ? NovaAppearance.Brush("Hover") : new SolidColorBrush(Colors.Transparent);
             tab.BorderBrush = selected ? _lavender : new SolidColorBrush(Colors.Transparent);
             tab.Foreground = selected ? _lavender : _muted;
         }
@@ -222,12 +232,12 @@ namespace Nova.Views
             ReportSummary.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             TextBlock amount = MakeText(value);
-            amount.FontSize = 21;
+            amount.FontSize = NovaAppearance.TextSize(21);
             amount.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
 
             Border card = new Border
             {
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 32, 30, 39)),
+                Background = NovaAppearance.Brush("Surface"),
                 BorderBrush = _line,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(7),
@@ -245,7 +255,7 @@ namespace Nova.Views
             TextBlock amount = MakeText(total);
             amount.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
 
-            Brush? statusColor = overdue ? new SolidColorBrush(ColorHelper.FromArgb(255, 255, 177, 187)) : null;
+            Brush? statusColor = overdue ? NovaAppearance.Brush("Danger") : null;
             FillReportGrid(row, MakeCell(first, firstDetail), MakeCell(second, secondDetail, statusColor), amount);
 
             ReportRows.Children.Add(new Border
@@ -280,7 +290,7 @@ namespace Nova.Views
             if (!string.IsNullOrWhiteSpace(detail))
             {
                 TextBlock secondary = MakeText(detail, _muted);
-                secondary.FontSize = 12;
+                secondary.FontSize = NovaAppearance.TextSize(12);
                 cell.Children.Add(secondary);
             }
 

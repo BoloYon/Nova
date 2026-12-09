@@ -46,7 +46,7 @@ namespace Nova.Views
         private void CompanySearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(CompanyList, context.Companies, CompanySearchBar.Text, hideOnEmpty: false);
+            SearchHelper.LoadCompanySearchList(CompanyList, context.Companies, CompanySearchBar.Text);
         }
         private void PartSearchResult_SelectionChanged(object sender, SelectionChangedEventArgs args)
         {
@@ -620,7 +620,7 @@ namespace Nova.Views
         {
             using NovaDbContext context = new NovaDbContext();
 
-            SearchHelper.LoadSearchList(CompanyList, context.Companies, "", hideOnEmpty: false);
+            SearchHelper.LoadCompanySearchList(CompanyList, context.Companies, "");
 
         }
 
@@ -636,7 +636,7 @@ namespace Nova.Views
             if (!_recordLayoutInitialized && !_narrowRecordLayout && !_recordEditorOpen &&
                 PartSearchResults.Items.Count > 0)
             {
-                PartSearchResults.SelectedIndex = 0;
+                PartSearchResults.SelectedItem = PartSearchResults.Items.OfType<ListViewItem>().FirstOrDefault(row => row.Tag is Part);
             }
 
             _recordLayoutInitialized = true;
@@ -680,9 +680,9 @@ namespace Nova.Views
             foreach (Button tab in new[] { DetailsTab, LinksTab, PricingTab })
             {
                 bool active = tab == selected;
-                tab.Background = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 45, 38, 57) : Microsoft.UI.Colors.Transparent);
-                tab.BorderBrush = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 196, 168, 255) : Microsoft.UI.Colors.Transparent);
-                tab.Foreground = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 209, 188, 255) : Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196));
+                tab.Background = active ? NovaAppearance.Brush("Hover") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                tab.BorderBrush = active ? NovaAppearance.Brush("AccentText") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                tab.Foreground = active ? NovaAppearance.Brush("AccentText") : NovaAppearance.Brush("Muted");
             }
 
             RecordDetails.Visibility = selected == DetailsTab ? Visibility.Visible : Visibility.Collapsed;
@@ -701,19 +701,83 @@ namespace Nova.Views
             RecordHeading.Text = _selectedPart?.PartName ?? "";
             RecordCode.Text = _selectedPart?.PrimaryPartNumber ?? "";
             DeleteRecordButton.Visibility = _selectedPart is { Id: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            bool archived = _selectedPart?.IsArchived == true;
+            ArchiveRecordAction.Text = archived ? "Restore part" : "Archive part";
+            if (archived)
+            {
+                RecordCode.Text = string.IsNullOrWhiteSpace(RecordCode.Text) ? "Archived" : $"{RecordCode.Text} · Archived";
+            }
             RefreshLinkedRecords();
             UpdateRecordLayout();
+        }
+
+        private void ArchiveFilter_Changed(object sender, RoutedEventArgs e)
+        {
+            if (PartSearchResults != null)
+            {
+                RefreshRecordList();
+            }
+        }
+
+        private async void ArchiveRecord_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedPart is not { Id: > 0 } record)
+            {
+                return;
+            }
+
+            bool archive = !record.IsArchived;
+            string action = archive ? "Archive" : "Restore";
+            ContentDialog dialog = DialogHelper.CreateDialog($"{action} {record.PartName}?", action, "Cancel", this.XamlRoot);
+            dialog.DefaultButton = ContentDialogButton.Close;
+            dialog.Content = archive
+                ? "This record will be hidden from active searches. Saved documents, links, and pricing history stay available."
+                : "This record will appear in active searches again.";
+
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+                int changed = context.Parts
+                        .Where(i => i.Id == record.Id && i.IsArchived != archive)
+                        .ExecuteUpdate(setters => setters.SetProperty(i => i.IsArchived, archive));
+
+                if (changed == 0)
+                {
+                    throw new InvalidOperationException("The record has already changed. Select it again and retry.");
+                }
+
+                record.IsArchived = archive;
+                RefreshRecordList();
+                RefreshRecordEditor();
+            }
+            catch (Exception ex)
+            {
+                ContentDialog error = DialogHelper.CreateDialog("Could not update archive status", "", "Okay", this.XamlRoot);
+                error.Content = ex.InnerException?.Message ?? ex.Message;
+                await error.ShowAsync();
+            }
         }
 
         private void RefreshRecordList()
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(PartSearchResults, context.Parts, PartSearchBar.Text, hideOnEmpty: false);
+            SearchHelper.LoadPartSearchList(PartSearchResults, context.Parts, PartSearchBar.Text, includeArchived: ShowArchivedCheckBox.IsChecked == true);
 
             foreach (ListViewItem row in PartSearchResults.Items.OfType<ListViewItem>())
             {
                 if (row.Tag is Part record)
                 {
+                    string secondary = record.PrimaryPartNumber;
+                    if (record.IsArchived)
+                    {
+                        secondary = string.IsNullOrWhiteSpace(secondary) ? "Archived" : $"{secondary} · Archived";
+                    }
+
                     row.Content = new StackPanel
                     {
                         Spacing = 2,
@@ -721,7 +785,7 @@ namespace Nova.Views
                         Children =
                         {
                             new TextBlock { Text = record.PartName, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                            new TextBlock { Text = record.PrimaryPartNumber, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196)) }
+                            new TextBlock { Text = secondary, FontSize = NovaAppearance.TextSize(12), Foreground = NovaAppearance.Brush("Muted") }
                         }
                     };
                 }
@@ -767,7 +831,7 @@ namespace Nova.Views
                         Padding = new Thickness(0),
                         Content = new Border
                         {
-                            BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 73, 64, 82)),
+                            BorderBrush = NovaAppearance.Brush("Border"),
                             BorderThickness = new Thickness(0, 0, 0, 1),
                             Padding = new Thickness(16, 10, 16, 10),
                             Child = new StackPanel
@@ -776,7 +840,7 @@ namespace Nova.Views
                                 Children =
                                 {
                                     new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                                    new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.LightGray) }
+                                    new TextBlock { Text = detail, FontSize = NovaAppearance.TextSize(12), TextWrapping = TextWrapping.Wrap, Foreground = NovaAppearance.Brush("Muted") }
                                 }
                             }
                         },

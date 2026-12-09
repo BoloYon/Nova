@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <ScrollViewer Background="#121217"
+    <ScrollViewer Background="{StaticResource NovaCanvasBrush}"
                   VerticalScrollBarVisibility="Auto"
                   VerticalScrollMode="Auto">
 
@@ -40,9 +40,9 @@
 
                     <TextBlock
                         Text="Vendors"
-                        FontSize="28"
+                        FontSize="{Binding Size28, Source={StaticResource NovaFonts}}"
                         FontWeight="SemiBold"
-                        Foreground="White"/>
+                        Foreground="{StaticResource NovaTextBrush}"/>
 
 
                 </StackPanel>
@@ -55,16 +55,16 @@
 
 
 
-                    <Button
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                         Padding="14,8"
                         VerticalAlignment="Center"
-                        Background="#7659B0"
-                        Foreground="White"
+                        Background="{StaticResource NovaAccentBrush}"
+                        Foreground="{StaticResource NovaOnAccentBrush}"
                         Click="NewVendor_Click">
 
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <SymbolIcon Symbol="Add"/>
-                            <TextBlock Text="New Vendor"/>
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="New Vendor"/>
                         </StackPanel>
 
                     </Button>
@@ -83,8 +83,8 @@
                 <!-- SEARCH -->
                 <Border x:Name="RecordCatalog"
                         VerticalAlignment="Top"
-                        Background="#201E27"
-                        BorderBrush="#40384E"
+                        Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="10">
@@ -92,11 +92,16 @@
                     <StackPanel Spacing="6">
 
 
-                        <TextBox
+                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                             x:Name="VendorSearchBar"
                             PlaceholderText="Search vendors..."
                             Style="{StaticResource NovaTextBoxStyle}"
                             TextChanged="VendorSearchBar_TextChanged"/>
+
+                        <CheckBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ShowArchivedCheckBox"
+                                  Content="Show archived"
+                                  Checked="ArchiveFilter_Changed"
+                                  Unchecked="ArchiveFilter_Changed"/>
 
                         <ListView
                             x:Name="VendorSearchResults"
@@ -105,12 +110,6 @@
                             SelectionMode="Single"
                             Margin="0,4,0,0"
                             SelectionChanged="VendorSearchResult_SelectionChanged">
-
-                            <ListView.Resources>
-                                <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#322945"/>
-                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#3B3050"/>
-                                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#2D2639"/>
-                            </ListView.Resources>
 
                         </ListView>
 
@@ -122,15 +121,15 @@
                         Grid.Column="1"
                         Visibility="Collapsed"
                         VerticalAlignment="Top"
-                        Background="#201E27"
-                        BorderBrush="#40384E"
+                        Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="16">
 
                     <StackPanel Spacing="12">
 
-                        <Button x:Name="BackToRecordsButton"
+                        <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="BackToRecordsButton"
                                 Content="Back to Vendors"
                                 Visibility="Collapsed"
                                 Click="BackToRecords_Click"/>
@@ -145,34 +144,35 @@
 
                             <StackPanel Spacing="3">
                                 <TextBlock x:Name="RecordCode"
-                                           FontSize="12"
-                                           Foreground="#B9B1C4"/>
+                                           FontSize="{Binding Size12, Source={StaticResource NovaFonts}}"
+                                           Foreground="{StaticResource NovaMutedBrush}"/>
                                 <TextBlock x:Name="RecordHeading"
-                                           FontSize="23"
+                                           FontSize="{Binding Size23, Source={StaticResource NovaFonts}}"
                                            FontWeight="SemiBold"
-                                           Foreground="#F5F1FB"
+                                           Foreground="{StaticResource NovaTextBrush}"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
 
-                            <Button x:Name="DeleteRecordButton"
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource NovaDeleteButtonStyle}"
-                                    IsEnabled="False"
-                                    Visibility="Collapsed"
-                                    Click="DeleteRecordButton_Click">
-
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="8">
-                                    <SymbolIcon Symbol="Delete"/>
-                                    <TextBlock Text="Delete Vendor"/>
-                                </StackPanel>
-
-                            </Button>
+                            <DropDownButton FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="DeleteRecordButton"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            IsEnabled="False"
+                                            Visibility="Collapsed"
+                                            Content="Manage">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem x:Name="ArchiveRecordAction"
+                                                        Text="Archive vendor"
+                                                        Click="ArchiveRecord_Click"/>
+                                        <MenuFlyoutItem Text="Delete vendor"
+                                                        Click="DeleteRecordButton_Click"/>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
 
                         </Grid>
 
-                        <Border BorderBrush="#40384E"
+                        <Border BorderBrush="{StaticResource NovaBorderBrush}"
                                 BorderThickness="0,0,0,1">
                             <Grid ColumnSpacing="3">
                                 <Grid.ColumnDefinitions>
@@ -180,17 +180,17 @@
                                     <ColumnDefinition Width="*" MaxWidth="155"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="DetailsTab"
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="DetailsTab"
                                         Content="Details"
                                         Style="{StaticResource NovaRecordTabStyle}"
                                         Click="RecordTab_Click"/>
-                                <Button x:Name="LinksTab"
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="LinksTab"
                                         Grid.Column="1"
                                             Style="{StaticResource NovaRecordTabStyle}"
                                         Click="RecordTab_Click">
-                                    <TextBlock Text="Related Parts" TextWrapping="Wrap"/>
+                                    <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Related Parts" TextWrapping="Wrap"/>
                                 </Button>
-                                <Button x:Name="PricingTab"
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="PricingTab"
                                         Grid.Column="2"
                                         Content="Costs"
                                         Style="{StaticResource NovaRecordTabStyle}"
@@ -231,13 +231,13 @@
                                         Grid.Column="0"
                                         Spacing="4">
 
-                                        <TextBlock FontSize="14">
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}">
                                             <Run Text="Name"/>
                                             <Run Text=" *"
-                                                 Foreground="Red"/>
+                                                 Foreground="{StaticResource NovaDangerBrush}"/>
                                         </TextBlock>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="VendorNameText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -247,13 +247,13 @@
                                         Grid.Column="1"
                                         Spacing="4">
 
-                                        <TextBlock FontSize="14">
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}">
                                             <Run Text="Vendor Number"/>
                                             <Run Text=" *"
-                                                 Foreground="Red"/>
+                                                 Foreground="{StaticResource NovaDangerBrush}"/>
                                         </TextBlock>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="VendorNumberText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -279,9 +279,9 @@
 
                                         <TextBlock
                                             Text="Contact Name"
-                                            FontSize="14"/>
+                                            FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="ContactNameText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -293,9 +293,9 @@
 
                                         <TextBlock
                                             Text="Phone"
-                                            FontSize="14"/>
+                                            FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="VendorPhoneText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -321,9 +321,9 @@
 
                                         <TextBlock
                                             Text="Email"
-                                            FontSize="14"/>
+                                            FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="VendorEmailText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -335,9 +335,9 @@
 
                                         <TextBlock
                                             Text="Terms"
-                                            FontSize="14"/>
+                                            FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                        <TextBox
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             x:Name="VendorTermsText"
                                             Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -354,9 +354,9 @@
 
                                     <TextBlock
                                         Text="Address"
-                                        FontSize="14"/>
+                                        FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                    <TextBox
+                                    <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                         x:Name="VendorAddressText"
                                         Style="{StaticResource NovaTextBoxStyle}"/>
 
@@ -366,7 +366,7 @@
                                 <Rectangle
                                     Grid.Row="5"
                                     Height="1"
-                                    Fill="#3C3548"
+                                    Fill="{StaticResource NovaSelectedBrush}"
                                     Margin="0,4,0,16"/>
 
 
@@ -377,9 +377,9 @@
 
                                     <TextBlock
                                         Text="Notes"
-                                        FontSize="14"/>
+                                        FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
 
-                                    <TextBox
+                                    <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                         x:Name="VendorNotesText"
                                         Style="{StaticResource NovaTextBoxStyle}"
                                         AcceptsReturn="True"
@@ -390,14 +390,14 @@
                                 </StackPanel>
 
 
-                                <Button
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                     Grid.Row="7"
                                     Content="Save Vendor"
                                     HorizontalAlignment="Right"
                                     Margin="0,18,0,0"
                                     Padding="18,9"
-                                    Background="#7659B0"
-                                    Foreground="White"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
                                     Click="SaveVendor_Click"/>
 
                             </Grid>
@@ -409,25 +409,25 @@
                                     Spacing="18">
 
                             <!-- SAVED RELATIONSHIPS -->
-                            <Border Background="#19171F"
-                                    BorderBrush="#494052"
+                            <Border Background="{StaticResource NovaInsetBrush}"
+                                    BorderBrush="{StaticResource NovaBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8">
                                 <StackPanel>
-                                    <Border Background="#292430"
-                                            BorderBrush="#494052"
+                                    <Border Background="{StaticResource NovaSectionBrush}"
+                                            BorderBrush="{StaticResource NovaBorderBrush}"
                                             BorderThickness="0,0,0,1"
                                             CornerRadius="7,7,0,0"
                                             Padding="16,12">
                                         <TextBlock Text="Linked parts"
-                                                   FontSize="18"
+                                                   FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#D2C1FF"/>
+                                                   Foreground="{StaticResource NovaAccentTextBrush}"/>
                                     </Border>
 
-                                    <TextBlock x:Name="NoLinkedRecordsText"
+                                    <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="NoLinkedRecordsText"
                                                Text="No parts linked yet."
-                                               Foreground="#B9B1C4"
+                                               Foreground="{StaticResource NovaMutedBrush}"
                                                Margin="16,14"/>
 
                                     <ListView x:Name="LinkedRecords"
@@ -437,30 +437,30 @@
                             </Border>
 
                             <!-- RELATIONSHIP EDITOR -->
-                            <Border Background="#19171F"
-                                    BorderBrush="#494052"
+                            <Border Background="{StaticResource NovaInsetBrush}"
+                                    BorderBrush="{StaticResource NovaBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8">
                                 <StackPanel>
-                                    <Border Background="#292430"
-                                            BorderBrush="#494052"
+                                    <Border Background="{StaticResource NovaSectionBrush}"
+                                            BorderBrush="{StaticResource NovaBorderBrush}"
                                             BorderThickness="0,0,0,1"
                                             CornerRadius="7,7,0,0"
                                             Padding="16,12">
                                         <TextBlock Text="Add or edit a relationship"
-                                                   FontSize="18"
+                                                   FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#D2C1FF"/>
+                                                   Foreground="{StaticResource NovaAccentTextBrush}"/>
                                     </Border>
 
                                     <StackPanel Margin="16,14" Spacing="8">
-                                        <TextBox x:Name="VendorPartSearchBar"
+                                        <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="VendorPartSearchBar"
                                                  Header="Find a part"
                                                  PlaceholderText="Search parts..."
                                                  Style="{StaticResource NovaTextBoxStyle}"
                                                  TextChanged="VendorPartSearchBar_TextChanged"/>
-                                        <Border Background="#211E29"
-                                                BorderBrush="#494052"
+                                        <Border Background="{StaticResource NovaTintedSurfaceBrush}"
+                                                BorderBrush="{StaticResource NovaBorderBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="5">
                                             <ListView x:Name="VendorPartList"
@@ -469,35 +469,35 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <Border BorderBrush="#494052"
+                                    <Border BorderBrush="{StaticResource NovaBorderBrush}"
                                             BorderThickness="0,1,0,0"
                                             Padding="16,14">
                                         <StackPanel Spacing="12">
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Selected part"
-                                                           Foreground="#B9B1C4"/>
-                                                <TextBlock x:Name="SelectedVendorPartText"
+                                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Selected part"
+                                                           Foreground="{StaticResource NovaMutedBrush}"/>
+                                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="SelectedVendorPartText"
                                                            Text="No part selected"
                                                            FontWeight="SemiBold"
                                                            TextWrapping="Wrap"/>
                                             </StackPanel>
 
-                                            <TextBox x:Name="VendorPartNumberText"
+                                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="VendorPartNumberText"
                                                      Header="Vendor part number"
                                                      Style="{StaticResource NovaTextBoxStyle}"/>
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#292430"
-                                            BorderBrush="#494052"
+                                    <Border Background="{StaticResource NovaSectionBrush}"
+                                            BorderBrush="{StaticResource NovaBorderBrush}"
                                             BorderThickness="0,1,0,0"
                                             CornerRadius="0,0,7,7"
                                             Padding="16,10">
-                                        <Button Content="Save Relationship"
+                                        <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Content="Save Relationship"
                                                 HorizontalAlignment="Right"
                                                 Padding="14,8"
-                                                Background="#7558AE"
-                                                Foreground="White"
+                                                Background="{StaticResource NovaAccentBrush}"
+                                                Foreground="{StaticResource NovaOnAccentBrush}"
                                                 Click="SaveVendorPartNumber_Click"/>
                                     </Border>
                                 </StackPanel>
@@ -516,39 +516,39 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <ComboBox x:Name="PricingLinks"
+                                <ComboBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="PricingLinks"
                                           Header="Linked part"
                                           PlaceholderText="Select a linked part"
                                           HorizontalAlignment="Stretch"
                                           Style="{StaticResource NovaComboBoxStyle}"
                                           SelectionChanged="PricingLinks_SelectionChanged"/>
 
-                                <Button x:Name="AddRecordPriceButton"
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="AddRecordPriceButton"
                                         Grid.Column="1"
                                         Content="Add Cost"
                                         VerticalAlignment="Bottom"
                                         Padding="14,9"
-                                        Background="#7558AE"
-                                        Foreground="White"
+                                        Background="{StaticResource NovaAccentBrush}"
+                                        Foreground="{StaticResource NovaOnAccentBrush}"
                                         IsEnabled="False"
                                         Click="AddVendorCost_Click"/>
                             </Grid>
 
-                            <Border Background="#19171F"
-                                    BorderBrush="#494052"
+                            <Border Background="{StaticResource NovaInsetBrush}"
+                                    BorderBrush="{StaticResource NovaBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8">
 
                                 <StackPanel>
-                                    <Border Background="#292430"
-                                            BorderBrush="#494052"
+                                    <Border Background="{StaticResource NovaSectionBrush}"
+                                            BorderBrush="{StaticResource NovaBorderBrush}"
                                             BorderThickness="0,0,0,1"
                                             CornerRadius="7,7,0,0"
                                             Padding="16,12">
                                         <TextBlock Text="Cost History"
-                                                   FontSize="18"
+                                                   FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#D2C1FF"/>
+                                                   Foreground="{StaticResource NovaAccentTextBrush}"/>
                                     </Border>
 
                                     <ListView x:Name="VendorPriceHistoryList"
@@ -561,7 +561,7 @@
                                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                                 <Setter Property="VerticalContentAlignment" Value="Center"/>
                                                 <Setter Property="Padding" Value="16,6"/>
-                                                <Setter Property="BorderBrush" Value="#494052"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource NovaBorderBrush}"/>
                                                 <Setter Property="BorderThickness" Value="0,0,0,1"/>
                                                 <Setter Property="CornerRadius" Value="0"/>
                                             </Style>

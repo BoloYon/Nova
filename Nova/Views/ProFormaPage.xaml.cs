@@ -29,6 +29,8 @@ namespace Nova.Views
         public ProFormaPage()
         {
             InitializeComponent();
+            ProFormaTermsText.Text = NovaAppearance.Preferences.DefaultPaymentTerms;
+            TaxText.Text = NovaAppearance.Preferences.DefaultSalesTaxText;
         }
 
         private enum PrimaryCommands
@@ -139,6 +141,7 @@ namespace Nova.Views
             }
 
             SelectedCustomerText.Text = selectedCustomer;
+            DisplayCustomerPhone(pf.Customer);
 
             //Reload proforma items
             ProFormaItemsList.Items.Clear();
@@ -159,6 +162,11 @@ namespace Nova.Views
             }
 
             CalculateAndDisplayTotal();
+        }
+
+        private async void PrintOrExport_Click(object sender, RoutedEventArgs e)
+        {
+            await DocumentOutput.OpenAsync(this.XamlRoot, _selectedProForma?.Id ?? 0, invoice: false);
         }
 
         private async void SaveProFormaButton_Click(object sender, RoutedEventArgs e)
@@ -690,7 +698,8 @@ namespace Nova.Views
             if (item == null || customer == null)
             {
                 _selectedCustomer = null;
-                SelectedCustomerText.Text = "";
+                SelectedCustomerText.Text = "No Customer Selected";
+                DisplayCustomerPhone(null);
                 return;
             }
 
@@ -704,6 +713,14 @@ namespace Nova.Views
 
             SelectedCustomerText.Text = selectedStr;
             _selectedCustomer = customer;
+            DisplayCustomerPhone(customer);
+        }
+
+        private void DisplayCustomerPhone(Company? customer)
+        {
+            string phone = customer?.Phone.Trim() ?? "";
+            SelectedCustomerPhoneText.Text = phone == "" ? "No phone number on file" : $"Phone: {phone}";
+            SelectedCustomerPhoneText.Visibility = customer == null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         //Summary Events
@@ -835,9 +852,7 @@ namespace Nova.Views
 
             Border rowBorder = new Border
             {
-                BorderBrush = new SolidColorBrush(
-                    ColorHelper.FromArgb(255, 58, 55, 68)
-                ),
+                BorderBrush = NovaAppearance.Brush("Border"),
 
                 BorderThickness = new Thickness(0, 0, 0, 1),
                 Padding = new Thickness(10, 8, 10, 8)
@@ -989,9 +1004,7 @@ namespace Nova.Views
                 Rectangle divider = new Rectangle
                 {
                     Width = 1,
-                    Fill = new SolidColorBrush(
-                        ColorHelper.FromArgb(255, 66, 62, 76)
-                    ),
+                    Fill = NovaAppearance.Brush("Border"),
 
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Stretch,
@@ -1077,6 +1090,8 @@ namespace Nova.Views
         {
             //Reset state variables
             _selectedCustomer = null;
+            SelectedCustomerText.Text = "No Customer Selected";
+            DisplayCustomerPhone(null);
             _selectedProForma = null;
             DeleteRecordButton.IsEnabled = false;
             _temporaryPart = null;
@@ -1084,7 +1099,7 @@ namespace Nova.Views
             //Clear Pro Forma fields
             ProFormaNumberText.Text = "";
             ProFormaDatePicker.Date = null;
-            ProFormaTermsText.Text = "";
+            ProFormaTermsText.Text = NovaAppearance.Preferences.DefaultPaymentTerms;
             ProFormaNotesText.Text = "";
             ShipToText.Text = "";
 
@@ -1095,7 +1110,7 @@ namespace Nova.Views
             //Summary Fields
             SubtotalText.Text = "$0.00";
             ShippingTotalText.Text = "";
-            TaxText.Text = "";
+            TaxText.Text = NovaAppearance.Preferences.DefaultSalesTaxText;
             ProFormaTotalText.Text = "$0.00";
 
             //Clear item list
@@ -1132,7 +1147,7 @@ namespace Nova.Views
 
                 Border border = new Border
                 {
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 41, 41, 48)),
+                    Background = NovaAppearance.Brush("Section"),
                     CornerRadius = new CornerRadius(6),
                     Padding = new Thickness(14)
                 };
@@ -1150,29 +1165,29 @@ namespace Nova.Views
                 TextBlock invoiceNumber = new TextBlock
                 {
                     Text = invoice.InvoiceNumber,
-                    FontSize = 16,
+                    FontSize = NovaAppearance.TextSize(16),
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Colors.White)
+                    Foreground = NovaAppearance.Brush("Text")
                 };
 
                 TextBlock invoiceDate = new TextBlock
                 {
                     Text = invoice.Date.ToString("MMM dd, yyyy"),
-                    FontSize = 13,
-                    Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 158, 158, 168))
+                    FontSize = NovaAppearance.TextSize(13),
+                    Foreground = NovaAppearance.Brush("Muted")
                 };
 
                 TextBlock status = new TextBlock
                 {
                     Text = invoice.Status,
-                    FontSize = 12,
+                    FontSize = NovaAppearance.TextSize(12),
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 200, 179, 255))
+                    Foreground = NovaAppearance.Brush("AccentText")
                 };
 
                 Border statusBadge = new Border
                 {
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 53, 42, 73)),
+                    Background = NovaAppearance.Brush("Selected"),
                     CornerRadius = new CornerRadius(12),
                     Padding = new Thickness(10, 5, 10, 5),
                     VerticalAlignment = VerticalAlignment.Center,

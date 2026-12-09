@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <ScrollViewer Background="#121217"
+    <ScrollViewer Background="{StaticResource NovaCanvasBrush}"
                   VerticalScrollBarVisibility="Auto"
                   VerticalScrollMode="Auto">
 
@@ -45,7 +45,7 @@
         </VisualStateManager.VisualStateGroups>
 
         <Grid x:Name="PageLayout"
-              Background="#121217"
+              Background="{StaticResource NovaCanvasBrush}"
               Padding="16">
 
             <Grid.RowDefinitions>
@@ -70,14 +70,14 @@
 
                 <StackPanel>
                     <TextBlock Text="Pro Formas"
-                               FontSize="30"
+                               FontSize="{Binding Size30, Source={StaticResource NovaFonts}}"
                                FontWeight="SemiBold"
-                               Foreground="White"/>
+                               Foreground="{StaticResource NovaTextBrush}"/>
 
-                    <TextBlock Text="Create and manage pro forma invoices"
+                    <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Create and manage pro forma invoices"
                                TextWrapping="Wrap"
                                Margin="0,4,0,0"
-                               Foreground="#9E9EA8"/>
+                               Foreground="{StaticResource NovaMutedBrush}"/>
                 </StackPanel>
 
                 <StackPanel x:Name="HeaderActions"
@@ -86,7 +86,7 @@
                             Orientation="Horizontal"
                             Spacing="10">
 
-                    <Button x:Name="DeleteRecordButton"
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="DeleteRecordButton"
                             Style="{StaticResource NovaDeleteButtonStyle}"
                             IsEnabled="False"
                             Click="DeleteRecordButton_Click">
@@ -94,16 +94,16 @@
                         <StackPanel Orientation="Horizontal"
                                     Spacing="8">
                             <SymbolIcon Symbol="Delete"/>
-                            <TextBlock Text="Delete Pro Forma"/>
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Delete Pro Forma"/>
                         </StackPanel>
 
                     </Button>
 
-                    <Button x:Name="NewProFormaButton"
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="NewProFormaButton"
                             Content="New Pro Forma"
                             Padding="18,9"
-                            Background="#7659B0"
-                            Foreground="White"
+                            Background="{StaticResource NovaAccentBrush}"
+                            Foreground="{StaticResource NovaOnAccentBrush}"
                             VerticalAlignment="Center"
                             Click="NewProFormaButton_Click"/>
 
@@ -124,7 +124,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBox
+                <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                     Grid.Row="0"
                     Grid.Column="0"
                     x:Name="ProFormaSearchBar"
@@ -176,52 +176,54 @@
 
                     <!-- PRO FORMA INFORMATION -->
                     <Border Grid.Column="0"
-                            Background="#1F1F24"
+                            Background="{StaticResource NovaSurfaceBrush}"
+                            BorderBrush="{StaticResource NovaBorderBrush}"
+                            BorderThickness="1"
                             CornerRadius="8"
                             Padding="20">
 
                         <StackPanel Spacing="12">
 
                             <TextBlock Text="Pro Forma Information"
-                                       FontSize="19"
+                                       FontSize="{Binding Size19, Source={StaticResource NovaFonts}}"
                                        FontWeight="SemiBold"
-                                       Foreground="#C8B3FF"/>
+                                       Foreground="{StaticResource NovaAccentTextBrush}"/>
 
-                            <TextBlock Foreground="#B5B5BE">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Foreground="{StaticResource NovaMutedBrush}">
                                 <Run Text="Pro Forma Number"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
                             </TextBlock>
 
-                            <TextBox x:Name="ProFormaNumberText"
+                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ProFormaNumberText"
                                      PlaceholderText="PF-0001"
                                      Style="{StaticResource NovaTextBoxStyle}"/>
 
 
-                            <TextBlock Foreground="#B5B5BE">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Foreground="{StaticResource NovaMutedBrush}">
                                 <Run Text="Date"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
                             </TextBlock>
 
-                            <CalendarDatePicker x:Name="ProFormaDatePicker"
+                            <CalendarDatePicker FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ProFormaDatePicker"
                                                 PlaceholderText="Select date"/>
 
 
-                            <TextBlock Foreground="#B5B5BE">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Foreground="{StaticResource NovaMutedBrush}">
                                 <Run Text="Terms"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
                             </TextBlock>
 
-                            <TextBox x:Name="ProFormaTermsText"
+                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ProFormaTermsText"
                                      Style="{StaticResource NovaTextBoxStyle}"/>
 
 
-                            <TextBlock Text="Notes"
-                                       Foreground="#B5B5BE"/>
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Notes"
+                                       Foreground="{StaticResource NovaMutedBrush}"/>
 
-                            <TextBox x:Name="ProFormaNotesText"
+                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ProFormaNotesText"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      MinHeight="80"
@@ -234,21 +236,23 @@
                     <!-- CUSTOMER -->
                     <Border x:Name="DetailsPanel"
                         Grid.Row="2"
-                            Background="#1F1F24"
+                            Background="{StaticResource NovaSurfaceBrush}"
+                            BorderBrush="{StaticResource NovaBorderBrush}"
+                            BorderThickness="1"
                             CornerRadius="8"
                             Padding="20">
 
                         <StackPanel Spacing="12">
 
                             <TextBlock Text="Customer"
-                                       FontSize="19"
+                                       FontSize="{Binding Size19, Source={StaticResource NovaFonts}}"
                                        FontWeight="SemiBold"
-                                       Foreground="#C8B3FF"/>
+                                       Foreground="{StaticResource NovaAccentTextBrush}"/>
 
-                            <TextBlock Text="Customer Search"
-                                       Foreground="#B5B5BE"/>
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Customer Search"
+                                       Foreground="{StaticResource NovaMutedBrush}"/>
 
-                            <TextBox x:Name="CustomerSearchBar"
+                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="CustomerSearchBar"
                                      PlaceholderText="Search customers..."
                                      Style="{StaticResource NovaTextBoxStyle}"
                                      TextChanged="CustomerSearchBar_TextChanged"
@@ -260,27 +264,43 @@
                                       SelectionChanged="CustomerSearchResults_SelectionChanged"/>
 
 
-                            <TextBlock Margin="0,8,0,0"
-                                       Foreground="#B5B5BE">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Margin="0,8,0,0"
+                                       Foreground="{StaticResource NovaMutedBrush}">
                                 <Run Text="Selected Customer"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
                             </TextBlock>
 
-                            <TextBlock x:Name="SelectedCustomerText"
-                                       Text="No Customer Selected"
-                                       FontSize="16"
-                                       Foreground="White"/>
+                            <Border Background="{StaticResource NovaInsetBrush}"
+                                    BorderBrush="{StaticResource NovaBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="12,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="SelectedCustomerText"
+                                               Text="No Customer Selected"
+                                               FontSize="{Binding Size16, Source={StaticResource NovaFonts}}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource NovaTextBrush}"
+                                               TextWrapping="Wrap"/>
+
+                                    <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="SelectedCustomerPhoneText"
+                                               Foreground="{StaticResource NovaAccentTextBrush}"
+                                               TextWrapping="Wrap"
+                                               IsTextSelectionEnabled="True"
+                                               Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
 
 
-                            <TextBlock Margin="0,8,0,0"
-                                       Foreground="#B5B5BE">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Margin="0,8,0,0"
+                                       Foreground="{StaticResource NovaMutedBrush}">
                                 <Run Text="Ship To"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
                             </TextBlock>
 
-                            <TextBox x:Name="ShipToText"
+                            <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ShipToText"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      MinHeight="70"
@@ -293,16 +313,18 @@
                     <!-- TOTALS / ACTIONS -->
                     <Border x:Name="SummaryPanel"
                         Grid.Row="4"
-                            Background="#211D29"
+                            Background="{StaticResource NovaTintedSurfaceBrush}"
+                            BorderBrush="{StaticResource NovaBorderBrush}"
+                            BorderThickness="1"
                             CornerRadius="8"
                             Padding="20">
 
                         <StackPanel Spacing="14">
 
                             <TextBlock Text="Summary"
-                                       FontSize="19"
+                                       FontSize="{Binding Size19, Source={StaticResource NovaFonts}}"
                                        FontWeight="SemiBold"
-                                       Foreground="#D2C1FF"/>
+                                       Foreground="{StaticResource NovaAccentTextBrush}"/>
 
 
                             <Grid>
@@ -311,13 +333,13 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Subtotal"
-                                           Foreground="#B5B5BE"/>
+                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Subtotal"
+                                           Foreground="{StaticResource NovaMutedBrush}"/>
 
-                                <TextBlock x:Name="SubtotalText"
+                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="SubtotalText"
                                            Grid.Column="1"
                                            Text="$0.00"
-                                           Foreground="White"/>
+                                           Foreground="{StaticResource NovaTextBrush}"/>
                             </Grid>
 
 
@@ -328,11 +350,11 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Shipping $"
-                                   Foreground="#B5B5BE"
+                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Shipping $"
+                                   Foreground="{StaticResource NovaMutedBrush}"
                                    VerticalAlignment="Center"/>
 
-                                <TextBox x:Name="ShippingTotalText"
+                                <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ShippingTotalText"
                                      Grid.Column="1"
                                      PlaceholderText="0.00"
                                      Style="{StaticResource NovaTextBoxStyle}"
@@ -348,11 +370,11 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Sales Tax %"
-                                    Foreground="#B5B5BE"
+                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Sales Tax %"
+                                    Foreground="{StaticResource NovaMutedBrush}"
                                     VerticalAlignment="Center"/>
 
-                                <TextBox x:Name="TaxText"
+                                <TextBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="TaxText"
                                      Grid.Column="1"
                                      PlaceholderText="0.00"
                                      Style="{StaticResource NovaTextBoxStyle}"
@@ -362,7 +384,7 @@
 
 
                             <Rectangle Height="1"
-                                       Fill="#443A53"
+                                       Fill="{StaticResource NovaBorderBrush}"
                                        Margin="0,4"/>
 
 
@@ -373,30 +395,38 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Text="Total"
-                                           FontSize="18"
+                                           FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
                                            FontWeight="SemiBold"
-                                           Foreground="White"/>
+                                           Foreground="{StaticResource NovaTextBrush}"/>
 
                                 <TextBlock x:Name="ProFormaTotalText"
                                            Grid.Column="1"
                                            Text="$0.00"
-                                           FontSize="20"
+                                           FontSize="{Binding Size20, Source={StaticResource NovaFonts}}"
                                            FontWeight="SemiBold"
-                                           Foreground="#C8B3FF"/>
+                                           Foreground="{StaticResource NovaAccentTextBrush}"/>
                             </Grid>
 
 
-                            <Button x:Name="SaveProFormaButton"
+                            <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="SaveProFormaButton"
                                     Content="Save Pro Forma"
                                     Margin="0,12,0,0"
                                     Padding="14,10"
                                     HorizontalAlignment="Stretch"
-                                    Background="#7659B0"
-                                    Foreground="White"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
                                     Click="SaveProFormaButton_Click"/>
 
+                                <Button Content="Print / Export PDF"
+                                        FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                        HorizontalAlignment="Stretch"
+                                        BorderBrush="{StaticResource NovaBorderBrush}"
+                                        BorderThickness="1"
+                                        Padding="12,8"
+                                        Click="PrintOrExport_Click"/>
 
-                            <Button x:Name="CreateInvoiceButton"
+
+                            <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="CreateInvoiceButton"
                                     Content="Create Invoice"
                                     Padding="14,10"
                                     HorizontalAlignment="Stretch"
@@ -410,7 +440,9 @@
 
                 <!-- LINE ITEMS -->
                 <Border Grid.Row="2"
-                        Background="#1F1F24"
+                        Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
                         CornerRadius="8"
                         Padding="20">
 
@@ -433,17 +465,17 @@
                             </Grid.ColumnDefinitions>
 
                             <TextBlock
-                                FontSize="19"
+                                FontSize="{Binding Size19, Source={StaticResource NovaFonts}}"
                                 FontWeight="SemiBold"
-                                Foreground="#C8B3FF">
+                                Foreground="{StaticResource NovaAccentTextBrush}">
 
                                 <Run Text="Pro Forma Items"/>
                                 <Run Text=" *"
-                                     Foreground="Red"/>
+                                     Foreground="{StaticResource NovaDangerBrush}"/>
 
                             </TextBlock>
 
-                            <Button Grid.Column="1"
+                            <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Grid.Column="1"
                                     x:Name="AddPartButton"
                                     Content="Add Part"
                                     Padding="14,7"
@@ -456,10 +488,10 @@
                         <Border
                             Grid.Row="1"
                             Grid.RowSpan="2"
-                            BorderBrush="#423E4C"
+                            BorderBrush="{StaticResource NovaBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#1F1F24">
+                            Background="{StaticResource NovaSurfaceBrush}">
 
                         <ScrollViewer HorizontalScrollBarVisibility="Auto"
                                       HorizontalScrollMode="Auto"
@@ -478,7 +510,7 @@
                                     <Grid
                                         Grid.Row="0"
                                         Padding="10,8"
-                                        Background="#292930">
+                                        Background="{StaticResource NovaSectionBrush}">
 
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="1.2*"/>
@@ -501,11 +533,11 @@
 
 
                                         <!-- PART NUMBER -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="0"
                                             Text="Part Number"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             VerticalAlignment="Center"/>
 
 
@@ -513,17 +545,17 @@
                                         <Rectangle
                                             Grid.Column="1"
                                             Width="1"
-                                            Fill="#423E4C"
+                                            Fill="{StaticResource NovaBorderBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Stretch"/>
 
 
                                         <!-- DESCRIPTION -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="2"
                                             Text="Description"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             VerticalAlignment="Center"/>
 
 
@@ -531,17 +563,17 @@
                                         <Rectangle
                                             Grid.Column="3"
                                             Width="1"
-                                            Fill="#423E4C"
+                                            Fill="{StaticResource NovaBorderBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Stretch"/>
 
 
                                         <!-- QUANTITY -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="4"
                                             Text="Qty"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"/>
 
@@ -550,17 +582,17 @@
                                         <Rectangle
                                             Grid.Column="5"
                                             Width="1"
-                                            Fill="#423E4C"
+                                            Fill="{StaticResource NovaBorderBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Stretch"/>
 
 
                                         <!-- UNIT PRICE -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="6"
                                             Text="Unit Price"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"/>
 
@@ -569,17 +601,17 @@
                                         <Rectangle
                                             Grid.Column="7"
                                             Width="1"
-                                            Fill="#423E4C"
+                                            Fill="{StaticResource NovaBorderBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Stretch"/>
 
 
                                         <!-- TOTAL -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="8"
                                             Text="Total"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"/>
 
@@ -588,17 +620,17 @@
                                         <Rectangle
                                             Grid.Column="9"
                                             Width="1"
-                                            Fill="#423E4C"
+                                            Fill="{StaticResource NovaBorderBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Stretch"/>
 
 
                                         <!-- ACTIONS -->
-                                        <TextBlock
+                                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
                                             Grid.Column="10"
                                             Text="Actions"
                                             FontWeight="SemiBold"
-                                            Foreground="#B5B5BE"
+                                            Foreground="{StaticResource NovaMutedBrush}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"/>
 
@@ -609,7 +641,7 @@
                                     <Rectangle
                                         Grid.Row="0"
                                         Height="1"
-                                        Fill="#423E4C"
+                                        Fill="{StaticResource NovaBorderBrush}"
                                         VerticalAlignment="Bottom"
                                         HorizontalAlignment="Stretch"/>
 

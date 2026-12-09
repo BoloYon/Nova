@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.UI.Xaml;
 using Nova.Data;
 using Microsoft.UI.Xaml.Controls;
@@ -30,6 +30,8 @@ namespace Nova
     {
         private Window? _window;
 
+        internal Window MainWindow => _window ?? throw new InvalidOperationException("Nova has not opened its main window yet.");
+
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
         /// executed, and as such is the logical equivalent of main() or WinMain().
@@ -51,6 +53,7 @@ namespace Nova
                 context.Database.Migrate();
             }
 
+            NovaAppearance.Load();
             _window = new MainWindow();
             _window.Activate();
         }

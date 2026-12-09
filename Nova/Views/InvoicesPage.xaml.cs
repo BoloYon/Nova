@@ -28,6 +28,8 @@ public sealed partial class InvoicesPage : Page
 {
     private Invoice? _selectedInvoice;
     private Company? _selectedCustomer;
+    private bool _suggestDueDate = true;
+    private bool _settingInvoiceDates;
 
 
 
@@ -101,6 +103,136 @@ public sealed partial class InvoicesPage : Page
         }
     }
 
+    private void InvoiceDate_DateChanged(CalendarDatePicker sender, CalendarDatePickerDateChangedEventArgs args)
+    {
+        SuggestDueDate();
+    }
+
+    private void InvoiceTerms_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        SuggestDueDate();
+    }
+
+    private void InvoiceDueDate_DateChanged(CalendarDatePicker sender, CalendarDatePickerDateChangedEventArgs args)
+    {
+        if (!_settingInvoiceDates)
+        {
+            _suggestDueDate = false;
+        }
+
+        UpdateAutomaticOverdue();
+    }
+
+    private void InvoiceStatus_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateAutomaticOverdue();
+    }
+
+    private void UpdateAutomaticOverdue()
+    {
+        if (AutomaticOverdueText == null || InvoiceDueDatePicker == null || InvoiceStatusComboBox == null)
+        {
+            return;
+        }
+
+        string status = (InvoiceStatusComboBox.SelectedItem as ComboBoxItem)?.Content as string ?? "";
+        bool overdue = InvoiceFollowUpHelper.IsAutomaticallyOverdue(status, InvoiceDueDatePicker.Date?.Date, DateTime.Today);
+        AutomaticOverdueText.Visibility = overdue ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void LogFollowUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedInvoice is not { Id: > 0 } selected)
+        {
+            return;
+        }
+
+        CalendarDatePicker datePicker = new CalendarDatePicker
+        {
+            Header = "Contact date",
+            Date = DateTimeOffset.Now.Date,
+            MaxDate = DateTimeOffset.Now.Date
+        };
+
+        TextBox note = new TextBox
+        {
+            Header = "Note",
+            PlaceholderText = "What did they say?",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 72
+        };
+
+        ContentDialog dialog = DialogHelper.CreateDialog($"Log follow-up for {selected.InvoiceNumber}", "Save Follow-Up", "Cancel", this.XamlRoot);
+        dialog.Content = new StackPanel { Spacing = 12, Children = { datePicker, note } };
+        dialog.PrimaryButtonClick += (sender, args) =>
+        {
+            if (datePicker.Date == null)
+            {
+                args.Cancel = true;
+                datePicker.Focus(FocusState.Programmatic);
+            }
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || datePicker.Date is not DateTimeOffset date)
+        {
+            return;
+        }
+
+        try
+        {
+            using NovaDbContext context = new NovaDbContext();
+            string followUpNote = note.Text.Trim();
+            DateTime contactDate = date.Date;
+
+            //Record contact without saving other edits currently on the form
+            int updated = context.Invoices.Where(i => i.Id == selected.Id)
+                    .ExecuteUpdate(fields => fields
+                        .SetProperty(i => i.LastFollowUpDate, contactDate)
+                        .SetProperty(i => i.LastFollowUpNote, followUpNote));
+
+            if (updated == 0)
+            {
+                throw new InvalidOperationException("The saved invoice could not be found.");
+            }
+
+            selected.LastFollowUpDate = contactDate;
+            selected.LastFollowUpNote = followUpNote;
+            DisplayFollowUp();
+        }
+        catch (Exception ex)
+        {
+            ContentDialog error = DialogHelper.CreateDialog("Could not save follow-up", "", "Okay", this.XamlRoot);
+            error.Content = ex.InnerException?.Message ?? ex.Message;
+            await error.ShowAsync();
+        }
+    }
+
+    private void SuggestDueDate()
+    {
+        if (_settingInvoiceDates || !_suggestDueDate || InvoiceDueDatePicker == null ||
+            InvoiceDatePicker == null || InvoiceTermsText == null)
+        {
+            return;
+        }
+
+        DateTime? suggestion = InvoiceDatePicker.Date is DateTimeOffset invoiceDate
+            ? InvoiceFollowUpHelper.SuggestDueDate(invoiceDate.Date, InvoiceTermsText.Text)
+            : null;
+
+        _settingInvoiceDates = true;
+        InvoiceDueDatePicker.Date = suggestion.HasValue ? new DateTimeOffset(suggestion.Value) : null;
+        _settingInvoiceDates = false;
+    }
+
+    private void DisplayFollowUp()
+    {
+        LogFollowUpButton.IsEnabled = _selectedInvoice is { Id: > 0 };
+        LastFollowUpText.Text = InvoiceFollowUpHelper.LastFollowUpText(_selectedInvoice?.LastFollowUpDate);
+        LastFollowUpNoteText.Text = _selectedInvoice?.LastFollowUpNote ?? "";
+        LastFollowUpNoteText.Visibility = LastFollowUpNoteText.Text == "" ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void ShippingTotalText_TextChanged(object sender, TextChangedEventArgs e)
     {
         CalculateAndDisplayTotal();
@@ -139,6 +271,11 @@ public sealed partial class InvoicesPage : Page
             LoadInvoice(inv.Id);
             InvoiceSearchResults.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private async void PrintOrExport_Click(object sender, RoutedEventArgs e)
+    {
+        await DocumentOutput.OpenAsync(this.XamlRoot, _selectedInvoice?.Id ?? 0, invoice: true);
     }
 
     private async void SaveInvoiceButton_Click(object sender, RoutedEventArgs e)
@@ -225,6 +362,7 @@ public sealed partial class InvoicesPage : Page
             inv.InvoiceNumber = InvoiceNumberText.Text.Trim();
             inv.Date = InvoiceDatePicker.Date!.Value.DateTime;
             inv.Terms = InvoiceTermsText.Text.Trim();
+            inv.DueDate = InvoiceDueDatePicker.Date?.Date;
             inv.Notes = InvoiceNotesText.Text.Trim();
             inv.CustomerId = _selectedCustomer!.Id;
             inv.SourceProFormaId = _selectedInvoice?.SourceProFormaId;
@@ -413,6 +551,10 @@ public sealed partial class InvoicesPage : Page
         }
 
         SelectedCustomerText.Text = selectedCustomer;
+
+        string phone = customer.Phone.Trim();
+        SelectedCustomerPhoneText.Text = phone == "" ? "No phone number on file" : $"Phone: {phone}";
+        SelectedCustomerPhoneText.Visibility = Visibility.Visible;
     }
 
     private async Task ShowPartDialog(InvoiceItem? item = null)
@@ -610,8 +752,14 @@ public sealed partial class InvoicesPage : Page
 
         //Fill invoice information
         InvoiceNumberText.Text = inv.InvoiceNumber;
+        _settingInvoiceDates = true;
+        _suggestDueDate = inv.Id == 0 && inv.DueDate == null;
         InvoiceDatePicker.Date = new DateTimeOffset(inv.Date);
         InvoiceTermsText.Text = inv.Terms;
+        InvoiceDueDatePicker.Date = inv.DueDate.HasValue ? new DateTimeOffset(inv.DueDate.Value) : null;
+        _settingInvoiceDates = false;
+        SuggestDueDate();
+        DisplayFollowUp();
         InvoiceNotesText.Text = inv.Notes;
         ShipToText.Text = inv.ShippingAddress;
         ShippingTotalText.Text = inv.ShippingCost.ToString("0.00");
@@ -620,6 +768,7 @@ public sealed partial class InvoicesPage : Page
         InvoiceStatusComboBox.SelectedItem = InvoiceStatusComboBox.Items
             .OfType<ComboBoxItem>()
             .FirstOrDefault(i => (i.Content as string) == inv.Status);
+        UpdateAutomaticOverdue();
 
         //Fill customer information
         DisplayCustomer(inv.Customer);
@@ -748,8 +897,13 @@ public sealed partial class InvoicesPage : Page
 
         //Clear invoice fields
         InvoiceNumberText.Text = "";
+        _settingInvoiceDates = true;
+        _suggestDueDate = true;
         InvoiceDatePicker.Date = null;
-        InvoiceTermsText.Text = "";
+        InvoiceTermsText.Text = NovaAppearance.Preferences.DefaultPaymentTerms;
+        InvoiceDueDatePicker.Date = null;
+        _settingInvoiceDates = false;
+        DisplayFollowUp();
         InvoiceNotesText.Text = "";
         ShipToText.Text = "";
         InvoiceStatusComboBox.SelectedIndex = 0;
@@ -762,6 +916,8 @@ public sealed partial class InvoicesPage : Page
         CustomerSearchResults.Items.Clear();
         CustomerSearchResults.Visibility = Visibility.Collapsed;
         SelectedCustomerText.Text = "No Customer Selected";
+        SelectedCustomerPhoneText.Text = "";
+        SelectedCustomerPhoneText.Visibility = Visibility.Collapsed;
 
         //Clear source pro forma
         SourceProFormaText.Text = "";
@@ -772,7 +928,7 @@ public sealed partial class InvoicesPage : Page
 
         //Summary fields
         ShippingTotalText.Text = "";
-        TaxText.Text = "";
+        TaxText.Text = NovaAppearance.Preferences.DefaultSalesTaxText;
         CalculateAndDisplayTotal();
     }
 }

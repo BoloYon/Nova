@@ -69,7 +69,7 @@ namespace Nova.Views
         private void CustomerPartSearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(CustomerPartList, context.Parts, CustomerPartSearchBar.Text, hideOnEmpty: false);
+            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, CustomerPartSearchBar.Text);
         }
 
         private async void SaveCustomerPartNumber_Click(object sender, RoutedEventArgs args)
@@ -295,10 +295,15 @@ namespace Nova.Views
                         }
                     }
 
-                    if (keepVendor || hasDocuments)
+                    if (keepVendor)
                     {
-                        //Keep the company available to its vendor role or saved documents
+                        //Remove only the customer role
                         customer.IsCustomer = false;
+                        customer.IsCustomerArchived = false;
+                    }
+                    else if (hasDocuments)
+                    {
+                        customer.IsCustomerArchived = true;
                     }
                     else
                     {
@@ -403,7 +408,7 @@ namespace Nova.Views
         private void LoadParts()
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(CustomerPartList, context.Parts, "", hideOnEmpty: false);
+            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, "");
         }
 
         private bool _recordEditorOpen;
@@ -418,7 +423,7 @@ namespace Nova.Views
             if (!_recordLayoutInitialized && !_narrowRecordLayout && !_recordEditorOpen &&
                 CustomerSearchResults.Items.Count > 0)
             {
-                CustomerSearchResults.SelectedIndex = 0;
+                CustomerSearchResults.SelectedItem = CustomerSearchResults.Items.OfType<ListViewItem>().FirstOrDefault(row => row.Tag is Company);
             }
 
             _recordLayoutInitialized = true;
@@ -462,9 +467,9 @@ namespace Nova.Views
             foreach (Button tab in new[] { DetailsTab, LinksTab, PricingTab })
             {
                 bool active = tab == selected;
-                tab.Background = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 45, 38, 57) : Microsoft.UI.Colors.Transparent);
-                tab.BorderBrush = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 196, 168, 255) : Microsoft.UI.Colors.Transparent);
-                tab.Foreground = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 209, 188, 255) : Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196));
+                tab.Background = active ? NovaAppearance.Brush("Hover") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                tab.BorderBrush = active ? NovaAppearance.Brush("AccentText") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                tab.Foreground = active ? NovaAppearance.Brush("AccentText") : NovaAppearance.Brush("Muted");
             }
 
             RecordDetails.Visibility = selected == DetailsTab ? Visibility.Visible : Visibility.Collapsed;
@@ -483,19 +488,83 @@ namespace Nova.Views
             RecordHeading.Text = _selectedCompany?.Name ?? "";
             RecordCode.Text = _selectedCompany?.CompanyNumber ?? "";
             DeleteRecordButton.Visibility = _selectedCompany is { Id: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            bool archived = _selectedCompany?.IsCustomerArchived == true;
+            ArchiveRecordAction.Text = archived ? "Restore customer" : "Archive customer";
+            if (archived)
+            {
+                RecordCode.Text = string.IsNullOrWhiteSpace(RecordCode.Text) ? "Archived" : $"{RecordCode.Text} · Archived";
+            }
             RefreshLinkedRecords();
             UpdateRecordLayout();
+        }
+
+        private void ArchiveFilter_Changed(object sender, RoutedEventArgs e)
+        {
+            if (CustomerSearchResults != null)
+            {
+                RefreshRecordList();
+            }
+        }
+
+        private async void ArchiveRecord_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedCompany is not { Id: > 0 } record)
+            {
+                return;
+            }
+
+            bool archive = !record.IsCustomerArchived;
+            string action = archive ? "Archive" : "Restore";
+            ContentDialog dialog = DialogHelper.CreateDialog($"{action} {record.Name}?", action, "Cancel", this.XamlRoot);
+            dialog.DefaultButton = ContentDialogButton.Close;
+            dialog.Content = archive
+                ? "This record will be hidden from active searches. Saved documents, links, and pricing history stay available."
+                : "This record will appear in active searches again.";
+
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+                int changed = context.Companies
+                        .Where(i => i.Id == record.Id && i.IsCustomer && i.IsCustomerArchived != archive)
+                        .ExecuteUpdate(setters => setters.SetProperty(i => i.IsCustomerArchived, archive));
+
+                if (changed == 0)
+                {
+                    throw new InvalidOperationException("The record has already changed. Select it again and retry.");
+                }
+
+                record.IsCustomerArchived = archive;
+                RefreshRecordList();
+                RefreshRecordEditor();
+            }
+            catch (Exception ex)
+            {
+                ContentDialog error = DialogHelper.CreateDialog("Could not update archive status", "", "Okay", this.XamlRoot);
+                error.Content = ex.InnerException?.Message ?? ex.Message;
+                await error.ShowAsync();
+            }
         }
 
         private void RefreshRecordList()
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(CustomerSearchResults, context.Companies, CustomerSearchBar.Text, SearchHelper.CompanyFilter.Customer, hideOnEmpty: false);
+            SearchHelper.LoadCompanySearchList(CustomerSearchResults, context.Companies, CustomerSearchBar.Text, SearchHelper.CompanyFilter.Customer, includeArchived: ShowArchivedCheckBox.IsChecked == true);
 
             foreach (ListViewItem row in CustomerSearchResults.Items.OfType<ListViewItem>())
             {
                 if (row.Tag is Company record)
                 {
+                    string secondary = record.CompanyNumber;
+                    if (record.IsCustomerArchived)
+                    {
+                        secondary = string.IsNullOrWhiteSpace(secondary) ? "Archived" : $"{secondary} · Archived";
+                    }
+
                     row.Content = new StackPanel
                     {
                         Spacing = 2,
@@ -503,7 +572,7 @@ namespace Nova.Views
                         Children =
                         {
                             new TextBlock { Text = record.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                            new TextBlock { Text = record.CompanyNumber, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196)) }
+                            new TextBlock { Text = secondary, FontSize = NovaAppearance.TextSize(12), Foreground = NovaAppearance.Brush("Muted") }
                         }
                     };
                 }
@@ -549,7 +618,7 @@ namespace Nova.Views
                         Padding = new Thickness(0),
                         Content = new Border
                         {
-                            BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 73, 64, 82)),
+                            BorderBrush = NovaAppearance.Brush("Border"),
                             BorderThickness = new Thickness(0, 0, 0, 1),
                             Padding = new Thickness(16, 10, 16, 10),
                             Child = new StackPanel
@@ -558,7 +627,7 @@ namespace Nova.Views
                                 Children =
                                 {
                                     new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                                    new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.LightGray) }
+                                    new TextBlock { Text = detail, FontSize = NovaAppearance.TextSize(12), TextWrapping = TextWrapping.Wrap, Foreground = NovaAppearance.Brush("Muted") }
                                 }
                             }
                         },

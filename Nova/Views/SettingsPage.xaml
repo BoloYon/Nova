@@ -1,0 +1,316 @@
+<Page
+    x:Class="Nova.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer Background="{StaticResource NovaCanvasBrush}"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Padding="20"
+              MaxWidth="1120"
+              SizeChanged="SettingsLayout_SizeChanged">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="RightSettingsColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="Settings"
+                       Grid.ColumnSpan="2"
+                       Margin="0,0,0,16"
+                       FontSize="{Binding Size28, Source={StaticResource NovaFonts}}"
+                       FontWeight="SemiBold"/>
+
+            <StackPanel Grid.Row="1" Spacing="16">
+
+                <!-- APPEARANCE -->
+                <Border Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <Border Background="{StaticResource NovaSectionBrush}"
+                                BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="7,7,0,0"
+                                Padding="16,12">
+                            <TextBlock Text="Appearance"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+
+                        <StackPanel Padding="16" Spacing="14">
+                            <ComboBox x:Name="ThemePicker"
+                                      Header="Theme"
+                                      FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                      Style="{StaticResource NovaComboBoxStyle}"
+                                      SelectionChanged="ThemePicker_SelectionChanged">
+                                <ComboBoxItem AutomationProperties.Name="Galaxy’s Edge">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="18" Height="12"
+                                                Background="#201E27"
+                                                BorderBrush="#A38AC9"
+                                                BorderThickness="2"
+                                                CornerRadius="3"/>
+                                        <TextBlock Text="Galaxy’s Edge"
+                                                   FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
+                                    </StackPanel>
+                                </ComboBoxItem>
+                                <ComboBoxItem AutomationProperties.Name="Light">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="18" Height="12"
+                                                Background="#F5F6FA"
+                                                BorderBrush="#6043A2"
+                                                BorderThickness="2"
+                                                CornerRadius="3"/>
+                                        <TextBlock Text="Light"
+                                                   FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
+                                    </StackPanel>
+                                </ComboBoxItem>
+                                <ComboBoxItem AutomationProperties.Name="Dark">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="18" Height="12"
+                                                Background="#202020"
+                                                BorderBrush="#FFFFFF"
+                                                BorderThickness="2"
+                                                CornerRadius="3"/>
+                                        <TextBlock Text="Dark"
+                                                   FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"/>
+                                    </StackPanel>
+                                </ComboBoxItem>
+                            </ComboBox>
+
+                            <ComboBox x:Name="TextSizePicker"
+                                      Header="Text size"
+                                      FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                      Style="{StaticResource NovaComboBoxStyle}"
+                                      SelectionChanged="TextSizePicker_SelectionChanged">
+                                <ComboBoxItem Content="Small"/>
+                                <ComboBoxItem Content="Standard"/>
+                                <ComboBoxItem Content="Large"/>
+                                <ComboBoxItem Content="Extra Large"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <Border Background="{StaticResource NovaSectionBrush}"
+                                BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="7,7,0,0"
+                                Padding="16,12">
+                            <TextBlock Text="Business Profile"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+
+                        <StackPanel Padding="16" Spacing="12">
+                            <TextBox x:Name="BusinessNameText"
+                                     Header="Business name"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"/>
+
+                            <TextBox x:Name="BusinessAddressText"
+                                     Header="Address"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="64"/>
+
+                            <TextBox x:Name="BusinessPhoneText"
+                                     Header="Phone"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"
+                                     InputScope="TelephoneNumber"/>
+
+                            <TextBox x:Name="BusinessEmailText"
+                                     Header="Email"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"
+                                     InputScope="EmailSmtpAddress"/>
+
+                            <TextBlock x:Name="ProfileFeedbackText"
+                                       FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       Visibility="Collapsed"/>
+                            <Button Content="Save Profile"
+                                    FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
+                                    Click="SaveBusinessProfile_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+
+            <StackPanel x:Name="RightSettingsPanel"
+                        Grid.Row="2"
+                        Spacing="16"
+                        Margin="0,16,0,0">
+
+                <Border Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <Border Background="{StaticResource NovaSectionBrush}"
+                                BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="7,7,0,0"
+                                Padding="16,12">
+                            <TextBlock Text="Invoice Defaults"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+
+                        <StackPanel Padding="16" Spacing="12">
+                            <TextBlock Text="Prefills new invoices and Pro Formas."
+                                       Foreground="{StaticResource NovaMutedBrush}"
+                                       FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                       TextWrapping="Wrap"/>
+
+                            <TextBox x:Name="DefaultTermsText"
+                                     Header="Payment terms"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"
+                                     PlaceholderText="Net 30"/>
+
+                            <TextBox x:Name="DefaultTaxText"
+                                     Header="Sales tax (%)"
+                                     FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                     Style="{StaticResource NovaTextBoxStyle}"
+                                     PlaceholderText="Optional"
+                                     InputScope="Number"/>
+
+                            <TextBlock x:Name="DefaultsFeedbackText"
+                                       FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       Visibility="Collapsed"/>
+                            <Button Content="Save Defaults"
+                                    FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
+                                    Click="SaveDocumentDefaults_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- WORKFLOW -->
+                <Border Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <Border Background="{StaticResource NovaSectionBrush}"
+                                BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="7,7,0,0"
+                                Padding="16,12">
+                            <TextBlock Text="Workflow"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+
+                        <StackPanel Padding="16" Spacing="12">
+                            <ComboBox x:Name="StartupPagePicker"
+                                      Header="Open Nova to"
+                                      HorizontalAlignment="Stretch"
+                                      FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                      Style="{StaticResource NovaComboBoxStyle}">
+                                <ComboBoxItem Content="Home" Tag="Home"/>
+                                <ComboBoxItem Content="Invoices" Tag="Invoices"/>
+                                <ComboBoxItem Content="Reports" Tag="Reports"/>
+                            </ComboBox>
+
+                            <ComboBox x:Name="ReportRangePicker"
+                                      Header="Default Reports date range"
+                                      HorizontalAlignment="Stretch"
+                                      FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                      Style="{StaticResource NovaComboBoxStyle}">
+                                <ComboBoxItem Content="Last 30 days"/>
+                                <ComboBoxItem Content="Last 90 days"/>
+                                <ComboBoxItem Content="All dates"/>
+                            </ComboBox>
+
+                            <TextBlock x:Name="WorkflowFeedbackText"
+                                       FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       Visibility="Collapsed"/>
+                            <Button Content="Save Workflow"
+                                    FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
+                                    Click="SaveWorkflow_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- DATABASE BACKUP -->
+                <Border Background="{StaticResource NovaSurfaceBrush}"
+                        BorderBrush="{StaticResource NovaBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <Border Background="{StaticResource NovaSectionBrush}"
+                                BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="7,7,0,0"
+                                Padding="16,12">
+                            <TextBlock Text="Backup &amp; Restore"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+
+                        <StackPanel Padding="16" Spacing="10">
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Save a copy of your Nova records to another folder or drive."
+                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="LastBackupText"
+                                       FontSize="{Binding Size14, Source={StaticResource NovaFonts}}"
+                                       Foreground="{StaticResource NovaMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"/>
+                            <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="CreateBackupButton"
+                                    Content="Create Backup"
+                                    Background="{StaticResource NovaAccentBrush}"
+                                    Foreground="{StaticResource NovaOnAccentBrush}"
+                                    Click="CreateBackup_Click"/>
+                        </StackPanel>
+
+                        <Border BorderBrush="{StaticResource NovaBorderBrush}"
+                                BorderThickness="0,1,0,0">
+                            <StackPanel Padding="16" Spacing="10">
+                                <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Restore replaces the current records with those in the selected backup. Nova saves a recovery copy first."
+                                           TextWrapping="Wrap"/>
+                                <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="RestoreBackupButton"
+                                        Content="Restore Backup"
+                                        Click="RestoreBackup_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+
+        </Grid>
+    </ScrollViewer>
+</Page>

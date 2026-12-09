@@ -121,7 +121,7 @@ namespace Nova.Helpers
 
             TextBlock errorText = new TextBlock();
             errorText.Text = "";
-            errorText.Foreground = new SolidColorBrush(Colors.Red);
+            errorText.Foreground = NovaAppearance.Brush("Danger");
 
             dialogContent.Children.Add(dateLabel);
             dialogContent.Children.Add(datePicker);
@@ -164,7 +164,7 @@ namespace Nova.Helpers
             TextBlock searchLabel = new TextBlock
             {
                 Text = "Search Parts",
-                FontSize = 14,
+                FontSize = NovaAppearance.TextSize(14),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
             };
 
@@ -189,18 +189,14 @@ namespace Nova.Helpers
             Rectangle divider = new Rectangle
             {
                 Height = 1,
-                Fill = new SolidColorBrush(
-                    ColorHelper.FromArgb(255, 68, 58, 83)
-                ),
+                Fill = NovaAppearance.Brush("Border"),
                 Margin = new Thickness(0, 4, 0, 4)
             };
 
             Rectangle divider2 = new Rectangle
             {
                 Height = 1,
-                Fill = new SolidColorBrush(
-                    ColorHelper.FromArgb(255, 68, 58, 83)
-                ),
+                Fill = NovaAppearance.Brush("Border"),
                 Margin = new Thickness(0, 4, 0, 4)
             };
 
@@ -209,11 +205,9 @@ namespace Nova.Helpers
             TextBlock selectedLabel = new TextBlock
             {
                 Text = "Selected Part",
-                FontSize = 14,
+                FontSize = NovaAppearance.TextSize(14),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(
-                    ColorHelper.FromArgb(255, 181, 181, 190)
-                )
+                Foreground = NovaAppearance.Brush("Muted")
             };
 
 
@@ -221,18 +215,16 @@ namespace Nova.Helpers
             TextBlock selectedPartText = new TextBlock
             {
                 Text = "No Part Selected",
-                FontSize = 16,
+                FontSize = NovaAppearance.TextSize(16),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Colors.White),
+                Foreground = NovaAppearance.Brush("Text"),
                 TextWrapping = TextWrapping.Wrap
             };
 
 
             Border selectedPartBorder = new Border
             {
-                Background = new SolidColorBrush(
-                    ColorHelper.FromArgb(255, 41, 39, 48)
-                ),
+                Background = NovaAppearance.Brush("Section"),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(12),
                 Child = selectedPartText
@@ -265,7 +257,7 @@ namespace Nova.Helpers
             TextBlock quantityLabel = new TextBlock
             {
                 Text = "Quantity *",
-                FontSize = 14
+                FontSize = NovaAppearance.TextSize(14)
             };
 
             TextBox quantityTextBox = new TextBox
@@ -286,7 +278,7 @@ namespace Nova.Helpers
             TextBlock priceLabel = new TextBlock
             {
                 Text = "Unit Price *",
-                FontSize = 14
+                FontSize = NovaAppearance.TextSize(14)
             };
 
             TextBox unitPriceTextBox = new TextBox
@@ -309,7 +301,7 @@ namespace Nova.Helpers
             TextBlock errorText = new TextBlock
             {
                 Text = "",
-                Foreground = new SolidColorBrush(Colors.Red),
+                Foreground = NovaAppearance.Brush("Danger"),
                 TextWrapping = TextWrapping.Wrap
             };
 

@@ -26,37 +26,25 @@
             IsPaneToggleButtonVisible="False"
             ItemInvoked="MainNavigation_ItemInvoked">
 
-            <NavigationView.Resources>
-                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1A1822"/>
-                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1A1822"/>
-                <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#EAE4F8"/>
-                <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#FFFFFF"/>
-                <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#F3E8FF"/>
-                <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#FFFFFF"/>
-                <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#2B2637"/>
-                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#372E49"/>
-                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#433956"/>
-                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#C8B3FF"/>
-            </NavigationView.Resources>
-
             <NavigationView.MenuItems>
                 <NavigationViewItem Tag="TogglePane"
                                     SelectsOnInvoked="False"
                                     AutomationProperties.Name="Toggle Nova sidebar">
                     <NavigationViewItem.Icon>
-                        <PathIcon Foreground="#D1BCFF"
-                                  RenderTransformOrigin="0.5,0.5"
-                                  Data="F0 M3,3 H10 V10 H3 Z M4.6,4.6 V8.4 H8.4 V4.6 Z M14,3 H21 V10 H14 Z M15.6,4.6 V8.4 H19.4 V4.6 Z M3,14 H10 V21 H3 Z M4.6,15.6 V19.4 H8.4 V15.6 Z M14,14 H21 V21 H14 Z M15.6,15.6 V19.4 H19.4 V15.6 Z">
-                            <PathIcon.RenderTransform>
-                                <ScaleTransform x:Name="NovaIconScale"/>
-                            </PathIcon.RenderTransform>
-                        </PathIcon>
+                        <ImageIcon Source="ms-appx:///Assets/NovaSidebar.png" Width="28" Height="28" RenderTransformOrigin="0.5,0.5">
+                            <ImageIcon.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="1.4" ScaleY="1.4"/>
+                                    <ScaleTransform x:Name="NovaIconScale"/>
+                                </TransformGroup>
+                            </ImageIcon.RenderTransform>
+                        </ImageIcon>
                     </NavigationViewItem.Icon>
 
                     <TextBlock Text="Nova"
-                               FontSize="20"
+                               FontSize="{Binding Size24, Source={StaticResource NovaFonts}}"
                                FontWeight="SemiBold"
-                               Foreground="#D1BCFF"/>
+                               Foreground="{StaticResource NovaAccentTextBrush}"/>
                 </NavigationViewItem>
 
                 <NavigationViewItemSeparator/>

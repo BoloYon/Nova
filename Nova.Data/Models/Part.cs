@@ -4,6 +4,7 @@
     {
         //Each new part has a unique ID
         public int Id { get; set; }
+        public bool IsArchived { get; set; }
         //Part Properties
         public string PartName { get; set; } =  "";
         public string PrimaryPartNumber{ get; set; } = "";

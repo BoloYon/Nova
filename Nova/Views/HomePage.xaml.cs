@@ -14,6 +14,7 @@ using Windows.Foundation;
 using Windows.Foundation.Collections;
 using Nova.Data.Models;
 using Nova.Data;
+using Nova.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Nova.Views
@@ -24,6 +25,11 @@ namespace Nova.Views
         public HomePage()
         {
             InitializeComponent();
+        }
+
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
             PopulateRecentInvoiceList();
             PopulateRecentProFormaList();
             PopulateFollowUpInvoiceList();
@@ -77,7 +83,7 @@ namespace Nova.Views
 
         private void OpenInvoice_ItemClick(object sender, ItemClickEventArgs e)
         {
-            Invoice? inv = (e.ClickedItem as FollowUpInvoiceRow)?.Invoice ?? e.ClickedItem as Invoice;
+            Invoice? inv = (e.ClickedItem as HomeInvoiceRow)?.Invoice ?? e.ClickedItem as Invoice;
 
             if (inv != null)
             {
@@ -113,7 +119,7 @@ namespace Nova.Views
             //Hide no invoices text
             NoRecentInvoicesText.Visibility = invoices.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
 
-            RecentInvoicesList.ItemsSource = invoices;
+            RecentInvoicesList.ItemsSource = invoices.Select(i => new HomeInvoiceRow(i)).ToList();
 
         }
 
@@ -145,15 +151,17 @@ namespace Nova.Views
             var followUpInvoices = context.Invoices
                     .Where(i => i.Status == "Overdue" || i.Status == "Sent");
 
-            int overdueCount = followUpInvoices.Count(i => i.Status == "Overdue");
-            int sentCount = followUpInvoices.Count(i => i.Status == "Sent");
-            int total = overdueCount + sentCount;
+            DateTime today = DateTime.Today;
+            var overdueIds = followUpInvoices.Where(InvoiceFollowUpHelper.OverdueOn(today)).Select(i => i.Id);
+            int overdueCount = overdueIds.Count();
+            int total = followUpInvoices.Count();
+            int sentCount = total - overdueCount;
 
             //Show overdue invoices first, starting with the oldest invoice date
             var invoices = followUpInvoices
                     .Include(i => i.Customer)
                     .Include(i => i.Items)
-                    .OrderByDescending(i => i.Status == "Overdue")
+                    .OrderByDescending(i => overdueIds.Contains(i.Id))
                     .ThenBy(i => i.Date)
                     .ThenBy(i => i.Id);
 
@@ -161,7 +169,7 @@ namespace Nova.Views
 
             FollowUpInvoicesList.ItemsSource = displayedInvoices
                     .AsEnumerable()
-                    .Select(i => new FollowUpInvoiceRow(i))
+                    .Select(i => new HomeInvoiceRow(i))
                     .ToList();
 
             //Update the follow-up summary and empty state
@@ -184,14 +192,14 @@ namespace Nova.Views
                     .Take(5)
                     .ToList();
 
-            DraftInvoicesList.ItemsSource = invoices;
+            DraftInvoicesList.ItemsSource = invoices.Select(i => new HomeInvoiceRow(i)).ToList();
             NoDraftInvoicesText.Visibility = invoices.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 
-    public sealed class FollowUpInvoiceRow
+    public sealed class HomeInvoiceRow
     {
-        public FollowUpInvoiceRow(Invoice invoice)
+        public HomeInvoiceRow(Invoice invoice)
         {
             Invoice = invoice;
 
@@ -203,5 +211,8 @@ namespace Nova.Views
         public Invoice Invoice { get; }
         public string AmountText { get; }
         public string DateText => Invoice.Date.ToShortDateString();
+        public string StatusText => InvoiceFollowUpHelper.EffectiveStatus(Invoice, DateTime.Today);
+        public string DueText => InvoiceFollowUpHelper.DueText(Invoice, DateTime.Today);
+        public string FollowUpText => InvoiceFollowUpHelper.LastFollowUpText(Invoice.LastFollowUpDate);
     }
 }

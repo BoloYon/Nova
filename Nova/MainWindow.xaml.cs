@@ -24,14 +24,26 @@ namespace Nova
         public MainWindow()
         {
             InitializeComponent();
+            AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Nova.ico"));
+            NovaAppearance.Apply((FrameworkElement)Content);
             ContentFrame.Navigated += ContentFrame_Navigated;
-            ContentFrame.Navigate(typeof(HomePage));
+            ContentFrame.Navigate(GetPageType(NovaAppearance.Preferences.StartupPage) ?? typeof(HomePage));
         }
 
         //Event Handlers
 
         private void MainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
+            if (args.IsSettingsInvoked)
+            {
+                if (ContentFrame.CurrentSourcePageType != typeof(SettingsPage))
+                {
+                    ContentFrame.Navigate(typeof(SettingsPage));
+                }
+
+                return;
+            }
+
             string? clickedItem = args.InvokedItemContainer?.Tag?.ToString();
             if (clickedItem == "TogglePane")
             {

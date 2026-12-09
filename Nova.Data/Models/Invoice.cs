@@ -18,6 +18,9 @@ namespace Nova.Data.Models
         public ProForma? SourceProForma { get; set; }
 
         public DateTime Date { get; set; }
+        public DateTime? DueDate { get; set; }
+        public DateTime? LastFollowUpDate { get; set; }
+        public string LastFollowUpNote { get; set; } = "";
         public string Terms { get; set; } = "";
         public string ShippingAddress { get; set; } = "";
         public string Notes { get; set; } = "";

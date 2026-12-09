@@ -22,5 +22,7 @@ namespace Nova.Data.Models
 
         public bool IsVendor { get; set; }
         public bool IsCustomer { get; set; }
+        public bool IsCustomerArchived { get; set; }
+        public bool IsVendorArchived { get; set; }
     }
 }

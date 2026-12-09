@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <ScrollViewer Background="#121217"
+    <ScrollViewer Background="{StaticResource NovaCanvasBrush}"
                   VerticalScrollBarVisibility="Auto">
 
         <StackPanel Padding="20" Spacing="16">
@@ -16,11 +16,11 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Text="Reports"
-                           FontSize="28"
+                           FontSize="{Binding Size28, Source={StaticResource NovaFonts}}"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"/>
 
-                <ComboBox x:Name="DateRangeComboBox"
+                <ComboBox FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="DateRangeComboBox"
                           Grid.Column="1"
                           Header="Date range"
                           SelectedIndex="0"
@@ -32,29 +32,29 @@
                 </ComboBox>
             </Grid>
 
-            <Border BorderBrush="#453B53" BorderThickness="0,0,0,1">
+            <Border BorderBrush="{StaticResource NovaBorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MaxWidth="155"/>
                         <ColumnDefinition Width="*" MaxWidth="155"/>
                         <ColumnDefinition Width="*" MaxWidth="130"/>
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="ActivityTab"
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ActivityTab"
                             Style="{StaticResource NovaRecordTabStyle}"
                             Click="ReportTab_Click">
-                        <TextBlock Text="Invoice Activity" TextWrapping="Wrap"/>
+                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Invoice Activity" TextWrapping="Wrap"/>
                     </Button>
-                    <Button x:Name="OpenTab"
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="OpenTab"
                             Grid.Column="1"
                             Style="{StaticResource NovaRecordTabStyle}"
                             Click="ReportTab_Click">
-                        <TextBlock Text="Open Invoices" TextWrapping="Wrap"/>
+                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Open Invoices" TextWrapping="Wrap"/>
                     </Button>
-                    <Button x:Name="CostsTab"
+                    <Button FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="CostsTab"
                             Grid.Column="2"
                             Style="{StaticResource NovaRecordTabStyle}"
                             Click="ReportTab_Click">
-                        <TextBlock Text="Part Costs" TextWrapping="Wrap"/>
+                        <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" Text="Part Costs" TextWrapping="Wrap"/>
                     </Button>
                 </Grid>
             </Border>
@@ -63,33 +63,33 @@
             <Grid x:Name="ReportSummary" ColumnSpacing="10"/>
 
             <!-- REPORT TABLE -->
-            <Border Background="#19171F"
-                    BorderBrush="#453B53"
+            <Border Background="{StaticResource NovaInsetBrush}"
+                    BorderBrush="{StaticResource NovaBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
                 <StackPanel>
-                    <Border Background="#292430"
-                            BorderBrush="#453B53"
+                    <Border Background="{StaticResource NovaSectionBrush}"
+                            BorderBrush="{StaticResource NovaBorderBrush}"
                             BorderThickness="0,0,0,1"
                             CornerRadius="7,7,0,0"
                             Padding="14,12">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="ReportTitle"
-                                       Foreground="#D1BCFF"
-                                       FontSize="18"
+                                       Foreground="{StaticResource NovaAccentTextBrush}"
+                                       FontSize="{Binding Size18, Source={StaticResource NovaFonts}}"
                                        FontWeight="SemiBold"
                                        TextWrapping="Wrap"/>
-                            <TextBlock x:Name="ReportDescription"
-                                       Foreground="#BBB2C7"
+                            <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ReportDescription"
+                                       Foreground="{StaticResource NovaMutedBrush}"
                                        TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
 
-                    <Grid x:Name="ReportColumns" Background="#231F2A" Padding="12,9"/>
+                    <Grid x:Name="ReportColumns" Background="{StaticResource NovaSectionBrush}" Padding="12,9"/>
                     <StackPanel x:Name="ReportRows"/>
-                    <TextBlock x:Name="ReportEmptyText"
+                    <TextBlock FontSize="{Binding Size14, Source={StaticResource NovaFonts}}" x:Name="ReportEmptyText"
                                Margin="14"
-                               Foreground="#BBB2C7"
+                               Foreground="{StaticResource NovaMutedBrush}"
                                TextWrapping="Wrap"
                                Visibility="Collapsed"/>
                 </StackPanel>

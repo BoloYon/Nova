@@ -134,16 +134,16 @@ namespace Nova.Helpers
                         HorizontalContentAlignment = HorizontalAlignment.Stretch,
                         Content = new Border
                         {
-                            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 53, 44, 69)),
-                            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 110, 89, 142)),
+                            Background = NovaAppearance.Brush("Month"),
+                            BorderBrush = NovaAppearance.Brush("MonthBorder"),
                             BorderThickness = new Thickness(0, 1, 0, 1),
                             Padding = new Thickness(16, 8, 16, 8),
                             Child = new TextBlock
                             {
                                 Text = entryMonth.ToString("MMMM yyyy"),
-                                FontSize = 14,
+                                FontSize = NovaAppearance.TextSize(14),
                                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                                Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 230, 214, 255))
+                                Foreground = NovaAppearance.Brush("AccentText")
                             }
                         },
                         IsHitTestVisible = false,
