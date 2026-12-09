@@ -227,6 +227,9 @@ namespace Nova.Data.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("HasExactDate")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("PartCompanyId")
                         .HasColumnType("INTEGER");
 

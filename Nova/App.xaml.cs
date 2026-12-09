@@ -1,4 +1,6 @@
-﻿using Microsoft.UI.Xaml;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.UI.Xaml;
+using Nova.Data;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
@@ -43,6 +45,12 @@ namespace Nova
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            //Apply database changes before opening pages that read saved records
+            using (NovaDbContext context = new NovaDbContext())
+            {
+                context.Database.Migrate();
+            }
+
             _window = new MainWindow();
             _window.Activate();
         }

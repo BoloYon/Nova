@@ -1,5 +1,7 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +27,7 @@ namespace Nova.Helpers
         //EVENT HANDLERS:
 
         //Deletes the price entry and item in the list
-        private static async void DeletePrice_Click(object sender, RoutedEventArgs e, ListView list, TextBlock latestPrice, ListViewItem item, int pcId, XamlRoot xaml)
+        private static async void DeletePrice_Click(object sender, RoutedEventArgs e, ListView list, ListViewItem item, int pcId, XamlRoot xaml)
         {
             ContentDialog dialog = DialogHelper.CreateDialog("TEMPORARY", "", "Okay", xaml);
             TextBlock msg = new TextBlock();
@@ -52,7 +54,7 @@ namespace Nova.Helpers
                 dialog.Title = "SUCCESS";
                 msg.Text = "Price was deleted.";
                 list.Items.Remove(item);
-                ReloadPriceHistory(list, latestPrice, pcId, xaml);
+                ReloadPriceHistory(list, pcId, xaml);
             }
             else
             {
@@ -67,7 +69,7 @@ namespace Nova.Helpers
         //MAIN FUNCTIONS:
 
         //Adds a price to the list and to the database 
-        public static async Task CreatePriceEntry(ListView list, TextBlock latestPrice, int pcId, XamlRoot xaml)
+        public static async Task CreatePriceEntry(ListView list, int pcId, XamlRoot xaml, string entryName = "Price")
         {
             ContentDialog dialog = DialogHelper.CreateDialog("TEMPORARY", "", "Okay", xaml);
             TextBlock msg = new TextBlock();
@@ -75,7 +77,7 @@ namespace Nova.Helpers
 
             msg.Text = "";
 
-            PriceResult? pr = await CreateAndValidatePriceDialog(xaml);
+            PriceResult? pr = await CreateAndValidatePriceDialog(xaml, entryName);
 
             //If Validation failed
             if (pr == null)
@@ -94,7 +96,7 @@ namespace Nova.Helpers
                 return;
             }
 
-            ReloadPriceHistory(list, latestPrice, pcId, xaml);
+            ReloadPriceHistory(list, pcId, xaml);
 
             dialog.Title = "SUCCESS";
             msg.Text = "New price entry successfully created.";
@@ -102,7 +104,7 @@ namespace Nova.Helpers
         }
 
         //Populates a list with all the prices in order by date
-        public static void ReloadPriceHistory(ListView list, TextBlock latestPrice, int pcId, XamlRoot xaml)
+        public static void ReloadPriceHistory(ListView list, int pcId, XamlRoot xaml)
         {
             list.Items.Clear();
             using NovaDbContext context = new NovaDbContext();
@@ -111,17 +113,49 @@ namespace Nova.Helpers
             List<Price> prices = context.Prices
                     .Where(p => p.PartCompanyId == pcId)
                     .OrderByDescending(p => p.Date)
+                    .ThenByDescending(p => p.Id)
                     .ToList();
 
-            latestPrice.Text = prices.FirstOrDefault()?.Amount.ToString("C") ?? "$0.00";
+            DateTime? month = null;
 
             foreach (Price price in prices)
             {
+                DateTime entryMonth = new DateTime(price.Date.Year, price.Date.Month, 1);
+
+                if (month != entryMonth)
+                {
+                    month = entryMonth;
+                    list.Items.Add(new ListViewItem
+                    {
+                        Padding = new Thickness(0),
+                        BorderThickness = new Thickness(0),
+                        MinHeight = 0,
+                        VerticalContentAlignment = VerticalAlignment.Stretch,
+                        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                        Content = new Border
+                        {
+                            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 53, 44, 69)),
+                            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 110, 89, 142)),
+                            BorderThickness = new Thickness(0, 1, 0, 1),
+                            Padding = new Thickness(16, 8, 16, 8),
+                            Child = new TextBlock
+                            {
+                                Text = entryMonth.ToString("MMMM yyyy"),
+                                FontSize = 14,
+                                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                                Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 230, 214, 255))
+                            }
+                        },
+                        IsHitTestVisible = false,
+                        IsTabStop = false
+                    });
+                }
+
                 PriceResult pr = new PriceResult();
-                pr.FormattedDate = price.Date.ToString("MM/yyyy");
+                pr.FormattedDate = price.HasExactDate ? price.Date.ToString("MMM d") : "";
                 pr.FormattedPrice = price.Amount.ToString("C");
 
-                MakePriceItem(pr, price, list, latestPrice, pcId, xaml);
+                MakePriceItem(pr, price, list, pcId, xaml);
             }
         }
 
@@ -130,7 +164,7 @@ namespace Nova.Helpers
         {
             using NovaDbContext context = new NovaDbContext();
 
-            foreach (Price p in context.Prices.OrderByDescending(p => p.Date))
+            foreach (Price p in context.Prices.OrderByDescending(p => p.Date).ThenByDescending(p => p.Id))
             {
                 if (pcId == p.PartCompanyId)
                 {
@@ -145,9 +179,9 @@ namespace Nova.Helpers
         //HELPER FUNCTIONS:
 
         //Makes a price dialog then validates and attempts to correct price and date inputs. Returns corrected price results or null if attempt failed.
-        private static async Task<PriceResult?> CreateAndValidatePriceDialog(XamlRoot xaml)
+        private static async Task<PriceResult?> CreateAndValidatePriceDialog(XamlRoot xaml, string entryName)
         {
-            DialogHelper.PriceDialogParts dParts =  DialogHelper.CreatePriceDialog(xaml);
+            DialogHelper.PriceDialogParts dParts =  DialogHelper.CreatePriceDialog(xaml, entryName);
             PriceResult? pr = new PriceResult();
 
             //Add to the click logic event
@@ -169,10 +203,9 @@ namespace Nova.Helpers
                 }
 
                 //Check date
-                if (TryParseDateEntry(dParts.DateTextBox.Text, out DateTime parsedDate))
+                if (dParts.DatePicker.Date is DateTimeOffset date)
                 {
-                    pr.Date = parsedDate;
-                    pr.FormattedDate = FormatDate(parsedDate);
+                    pr.Date = date.Date;
                 }
                 else
                 {
@@ -207,7 +240,7 @@ namespace Nova.Helpers
         }
 
         //Adds a ListViewItem with price text and a delete button
-        private static void MakePriceItem(PriceResult pr, Price price, ListView list, TextBlock latestPrice, int pcId, XamlRoot xaml)
+        private static void MakePriceItem(PriceResult pr, Price price, ListView list, int pcId, XamlRoot xaml)
         {
             ListViewItem item = new ListViewItem();
             item.Tag = price; //For edits on prices
@@ -237,13 +270,13 @@ namespace Nova.Helpers
             item.Content = grid;
 
             //Create the price string
-            priceText.Text = $"{pr.FormattedDate} - {pr.FormattedPrice}";
+            priceText.Text = pr.FormattedDate == "" ? pr.FormattedPrice : $"{pr.FormattedDate} - {pr.FormattedPrice}";
 
             deleteButton.Tag = price;
             deleteButton.Content = "×";
 
             //Add delete event handler
-            deleteButton.Click += (sender, e) => DeletePrice_Click(sender, e, list, latestPrice, item, pcId, xaml);
+            deleteButton.Click += (sender, e) => DeletePrice_Click(sender, e, list, item, pcId, xaml);
 
             list.Items.Add(item);
 
@@ -257,6 +290,7 @@ namespace Nova.Helpers
             Price p = new Price();
             p.Amount = pr.Amount;
             p.Date = pr.Date;
+            p.HasExactDate = true;
             p.PartCompanyId = pcId;
 
             context.Prices.Add(p);
@@ -273,16 +307,6 @@ namespace Nova.Helpers
 
         }
         
-        //Checks if date is valid
-        public static bool TryParseDateEntry(string date, out DateTime parsedDate)
-        {
-            return DateTime.TryParseExact(date,
-                "MM/yyyy",
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None,
-                out parsedDate);
-        }
-
         //Checks if price is valid
         public static bool TryParsePriceEntry(string price, out decimal parsedPrice)
         {
@@ -296,12 +320,6 @@ namespace Nova.Helpers
         private static string FormatPrice(decimal price)
         {
             return price.ToString("C");
-        }
-
-        //Returns formatted date
-        private static string FormatDate(DateTime date)
-        {
-            return date.ToString("MM/yyyy");
         }
 
         //Deletes a price entry from the database

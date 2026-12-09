@@ -33,14 +33,15 @@ namespace Nova.Views
         public PartsPage()
         {
             InitializeComponent();
+            SelectRecordTab(DetailsTab);
+            RefreshRecordList();
+            RefreshRecordEditor();
             LoadCompanies();
         }
 
         private void PartSearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
-            using NovaDbContext context = new NovaDbContext();
-
-            SearchHelper.LoadSearchList(PartSearchResults, context.Parts, PartSearchBar.Text);
+            RefreshRecordList();
         }
         private void CompanySearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
@@ -59,6 +60,9 @@ namespace Nova.Views
             }
 
             _selectedPart = (Part)item.Tag;
+            ResetSelectedRelationship();
+            SelectRecordTab(DetailsTab);
+            OpenRecordEditor();
             DeleteRecordButton.IsEnabled = _selectedPart is { Id: > 0 };
 
             PopulatePartFields();
@@ -147,6 +151,7 @@ namespace Nova.Views
             if (await DialogHelper.ConfirmClearAsync(this.XamlRoot, "part"))
             {
                 ClearAllFields();
+                OpenRecordEditor();
             }
         }
 
@@ -161,35 +166,10 @@ namespace Nova.Views
 
             saveDialog.Content = message;
 
-            //Allows for else if checks on decimals' out
-            decimal shipWeight = 0;
-            decimal cubicFeet = 0;
-
             //Validate each field
             saveDialog.Title = "ERROR";
+            message.Text = ValidatePartFields(out decimal shipWeight, out decimal cubicFeet);
 
-            if (string.IsNullOrWhiteSpace(PartNameText.Text))
-            {
-                message.Text = "Part name cannot be empty.";
-            }
-            else if (string.IsNullOrWhiteSpace(PrimaryPartNumberText.Text))
-            {
-                message.Text = "Primary part number cannot be empty.";
-            }
-            else if (string.IsNullOrWhiteSpace(UnitTypeText.Text))
-            {
-                message.Text = "Unit type cannot be empty.";
-            }
-            else if (!decimal.TryParse(ShipWeightText.Text, out shipWeight))
-            {
-                message.Text = "Ship weight must be a valid number.";
-            }
-            else if (!decimal.TryParse(CubicFeetText.Text, out cubicFeet))
-            {
-                message.Text = "Cubic feet must be a valid number.";
-            }
-
-            //Error occured if message is not empty
             if (message.Text != "")
             {
                 await saveDialog.ShowAsync();
@@ -207,15 +187,11 @@ namespace Nova.Views
             }
         }
 
-        private async void AddPriceEntry_Click(object sender, RoutedEventArgs args)
+        private async void AddPriceEntry_Click(object sender, RoutedEventArgs e)
         {
-            if (_selectedCompany == null || _selectedPart == null)
+            if (PricingLinks.SelectedItem is ComboBoxItem { Tag: PartCompany link })
             {
-                return;
-            }
-            else if (_selectedPartCompany != null)
-            {
-                await PriceHelper.CreatePriceEntry(PriceHistoryList, LatestCostText, _selectedPartCompany.Id, this.XamlRoot);
+                await PriceHelper.CreatePriceEntry(PriceHistoryList, link.Id, this.XamlRoot, "Price");
             }
         }
 
@@ -230,15 +206,21 @@ namespace Nova.Views
 
             relationDialog.Content = message;
 
-            //Safety check
-            if (_selectedPart == null || _selectedCompany == null)
-            {
-                message.Text = "Part and Company must BOTH be selected before saving a relationship.";
+            //Validate the relationship and any new part
+            decimal shipWeight = 0;
+            decimal cubicFeet = 0;
 
+            if (_selectedCompany == null)
+            {
+                message.Text = "Select a company before saving a relationship.";
             }
             else if (RelationshipTypeComboBox.SelectedItem == null)
             {
                 message.Text = "A relationship must be selected.";
+            }
+            else if (_selectedPart == null)
+            {
+                message.Text = ValidatePartFields(out shipWeight, out cubicFeet);
             }
 
             //Show error dialog
@@ -252,6 +234,12 @@ namespace Nova.Views
             //Get relationship type from combo box
             ComboBoxItem selectedRelation = (ComboBoxItem)RelationshipTypeComboBox.SelectedItem!;
             string relation = selectedRelation.Content.ToString()!;
+
+            if (_selectedPart == null)
+            {
+                await SaveNewPartWithRelationship(relationDialog, message, relation, shipWeight, cubicFeet);
+                return;
+            }
 
             //Update customer & vendor bools
             if (!UpdateCompanyBooleans(relation))
@@ -281,6 +269,7 @@ namespace Nova.Views
             if (success)
             {
                 _selectedPartCompany = pc;
+                RefreshLinkedRecords();
             }
             
         }
@@ -354,8 +343,6 @@ namespace Nova.Views
             {
                 RelationshipTypeComboBox.SelectedItem = null;
                 CompanyPartNumberText.Text = "";
-                LatestCostText.Text = "$0.00";
-                PriceHistoryList.Items.Clear();
                 _selectedPartCompany = null;
                 return;
             }
@@ -370,7 +357,6 @@ namespace Nova.Views
             }
 
             CompanyPartNumberText.Text = pc.CompanyPartNumber;
-            PriceHelper.ReloadPriceHistory(PriceHistoryList, LatestCostText, pc.Id, this.XamlRoot);
 
             _selectedPartCompany = pc;
         }
@@ -419,6 +405,88 @@ namespace Nova.Views
             }
         }
 
+        //Validates the required fields for saving a part
+        private string ValidatePartFields(out decimal shipWeight, out decimal cubicFeet)
+        {
+            shipWeight = 0;
+            cubicFeet = 0;
+
+            if (string.IsNullOrWhiteSpace(PartNameText.Text))
+            {
+                return "Part name cannot be empty.";
+            }
+            else if (string.IsNullOrWhiteSpace(PrimaryPartNumberText.Text))
+            {
+                return "Primary part number cannot be empty.";
+            }
+            else if (string.IsNullOrWhiteSpace(UnitTypeText.Text))
+            {
+                return "Unit type cannot be empty.";
+            }
+            else if (!decimal.TryParse(ShipWeightText.Text, out shipWeight))
+            {
+                return "Ship weight must be a valid number.";
+            }
+            else if (!decimal.TryParse(CubicFeetText.Text, out cubicFeet))
+            {
+                return "Cubic feet must be a valid number.";
+            }
+
+            return "";
+        }
+
+        //Save the new part and its first relationship together
+        private async Task SaveNewPartWithRelationship(ContentDialog dialog, TextBlock message, string relation, decimal shipWeight, decimal cubicFeet)
+        {
+            using NovaDbContext context = new NovaDbContext();
+
+            try
+            {
+                Company? company = context.Companies.Find(_selectedCompany!.Id);
+
+                if (company == null)
+                {
+                    dialog.Title = "ERROR";
+                    message.Text = "The selected company could not be found.";
+                }
+                else
+                {
+                    Part part = new Part();
+                    FillPartFields(part, shipWeight, cubicFeet);
+
+                    company.IsCustomer |= relation == "Customer" || relation == "Both";
+                    company.IsVendor |= relation == "Vendor" || relation == "Both";
+
+                    PartCompany link = new PartCompany
+                    {
+                        Part = part,
+                        Company = company,
+                        RelationshipType = relation,
+                        CompanyPartNumber = CompanyPartNumberText.Text
+                    };
+
+                    context.PartCompanies.Add(link);
+                    context.SaveChanges();
+
+                    _selectedPart = part;
+                    _selectedCompany = company;
+                    _selectedPartCompany = link;
+                    RefreshRecordList();
+                    OpenRecordEditor();
+                    DeleteRecordButton.IsEnabled = true;
+                    dialog.Title = "SUCCESS";
+                    message.Text = "Part and relationship were saved.";
+                }
+            }
+            catch (DbUpdateException)
+            {
+                dialog.Title = "ERROR";
+                message.Text = "The part and relationship could not be saved.";
+            }
+
+            await dialog.ShowAsync();
+        }
+
         //Attempts to save an obj to the database
         private async Task<bool> TrySaveToDB(NovaDbContext context, ContentDialog dialog, TextBlock msg, string name)
         {
@@ -441,13 +509,9 @@ namespace Nova.Views
             }
         }
 
-        //Creates an entire part entry
-        private async Task CreatePartEntry(ContentDialog saveDialog, TextBlock message, decimal shipWeight, decimal cubicFeet)
+        //Initialize all part properties
+        private void FillPartFields(Part p, decimal shipWeight, decimal cubicFeet)
         {
-            //Create the part obj
-            Part p = new Part();
-
-            //Initialize all part properties
             p.PartName = PartNameText.Text;
             p.PrimaryPartNumber = PrimaryPartNumberText.Text.Trim();
             p.Description = DescriptionText.Text.Trim();
@@ -457,6 +521,15 @@ namespace Nova.Views
             p.DrawingOnFile = DrawingOnFileCheckBox.IsChecked == true;
             p.MoldAvailable = MoldAvailableCheckBox.IsChecked == true;
             p.Notes = NotesText.Text.Trim();
+        }
+
+        //Creates an entire part entry
+        private async Task CreatePartEntry(ContentDialog saveDialog, TextBlock message, decimal shipWeight, decimal cubicFeet)
+        {
+            //Create the part obj
+            Part p = new Part();
+
+            FillPartFields(p, shipWeight, cubicFeet);
 
             //Create a context  and add the new part obj
             using NovaDbContext context = new NovaDbContext();
@@ -467,6 +540,8 @@ namespace Nova.Views
             if (await TrySaveToDB(context, saveDialog, message, $"{p.PartName}"))
             {
                 _selectedPart = p;
+                RefreshRecordList();
+                OpenRecordEditor();
                 DeleteRecordButton.IsEnabled = _selectedPart is { Id: > 0 };
             }
         }
@@ -476,15 +551,7 @@ namespace Nova.Views
         {
             Part p = _selectedPart!;
 
-            p.PartName = PartNameText.Text;
-            p.PrimaryPartNumber = PrimaryPartNumberText.Text.Trim();
-            p.Description = DescriptionText.Text.Trim();
-            p.UnitType = UnitTypeText.Text.Trim();
-            p.ShipWeight = shipWeight;
-            p.CubicFeet = cubicFeet;
-            p.DrawingOnFile = DrawingOnFileCheckBox.IsChecked == true;
-            p.MoldAvailable = MoldAvailableCheckBox.IsChecked == true;
-            p.Notes = NotesText.Text.Trim();
+            FillPartFields(p, shipWeight, cubicFeet);
 
             //Create a context  and add the new part obj
             using NovaDbContext context = new NovaDbContext();
@@ -493,6 +560,9 @@ namespace Nova.Views
             {
                 context.Parts.Update(p);
                 context.SaveChanges();
+
+                RefreshRecordList();
+                RefreshRecordEditor();
 
                 saveDialog.Title = "SUCCESS";
                 message.Text = $"'{p.PartName}' was updated successfully.";
@@ -530,7 +600,6 @@ namespace Nova.Views
 
             SelectedCompanyText.Text = "No Company Selected";
             CompanyPartNumberText.Text = "";
-            LatestCostText.Text = "$0.00";
             PriceHistoryList.Items.Clear();
             RelationshipTypeComboBox.SelectedItem = null;
 
@@ -540,6 +609,10 @@ namespace Nova.Views
             _selectedCompany = null;
             _selectedPartCompany = null;
 
+            _recordEditorOpen = false;
+            SelectRecordTab(DetailsTab);
+            RefreshRecordList();
+            RefreshRecordEditor();
         }
 
         //Populates the company list
@@ -551,5 +624,216 @@ namespace Nova.Views
 
         }
 
+        private bool _recordEditorOpen;
+        private bool _narrowRecordLayout;
+        private bool _recordLayoutInitialized;
+
+        private void RecordLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            _narrowRecordLayout = e.NewSize.Width < 720;
+            UpdateRecordLayout();
+
+            if (!_recordLayoutInitialized && !_narrowRecordLayout && !_recordEditorOpen &&
+                PartSearchResults.Items.Count > 0)
+            {
+                PartSearchResults.SelectedIndex = 0;
+            }
+
+            _recordLayoutInitialized = true;
+        }
+
+        private void UpdateRecordLayout()
+        {
+            RecordWorkspace.ColumnSpacing = _narrowRecordLayout ? 0 : 14;
+            HeaderActions.Margin = _narrowRecordLayout ? new Thickness(0, 10, 0, 0) : new Thickness(10, 0, 0, 0);
+            Grid.SetRow(HeaderActions, _narrowRecordLayout ? 1 : 0);
+            Grid.SetColumn(HeaderActions, _narrowRecordLayout ? 0 : 1);
+            HeaderActionsColumn.Width = _narrowRecordLayout ? new GridLength(0) : GridLength.Auto;
+
+            CatalogColumn.Width = _narrowRecordLayout
+                ? new GridLength(1, GridUnitType.Star)
+                : new GridLength(230);
+
+            RecordCatalog.Visibility = _narrowRecordLayout && _recordEditorOpen ? Visibility.Collapsed : Visibility.Visible;
+            Grid.SetColumn(RecordEditor, _narrowRecordLayout ? 0 : 1);
+            EditorColumn.Width = _narrowRecordLayout ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            RecordEditor.Visibility = _recordEditorOpen ? Visibility.Visible : Visibility.Collapsed;
+            BackToRecordsButton.Visibility = _narrowRecordLayout ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BackToRecords_Click(object sender, RoutedEventArgs e)
+        {
+            _recordEditorOpen = false;
+            DeleteRecordButton.IsEnabled = false;
+            PartSearchResults.SelectedItem = null;
+            UpdateRecordLayout();
+            PartSearchBar.Focus(FocusState.Programmatic);
+        }
+
+        private void RecordTab_Click(object sender, RoutedEventArgs e)
+        {
+            SelectRecordTab((Button)sender);
+        }
+
+        private void SelectRecordTab(Button selected)
+        {
+            foreach (Button tab in new[] { DetailsTab, LinksTab, PricingTab })
+            {
+                bool active = tab == selected;
+                tab.Background = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 45, 38, 57) : Microsoft.UI.Colors.Transparent);
+                tab.BorderBrush = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 196, 168, 255) : Microsoft.UI.Colors.Transparent);
+                tab.Foreground = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 209, 188, 255) : Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196));
+            }
+
+            RecordDetails.Visibility = selected == DetailsTab ? Visibility.Visible : Visibility.Collapsed;
+            RecordLinks.Visibility = selected == LinksTab ? Visibility.Visible : Visibility.Collapsed;
+            RecordPricing.Visibility = selected == PricingTab ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OpenRecordEditor()
+        {
+            _recordEditorOpen = true;
+            RefreshRecordEditor();
+        }
+
+        private void RefreshRecordEditor()
+        {
+            RecordHeading.Text = _selectedPart?.PartName ?? "";
+            RecordCode.Text = _selectedPart?.PrimaryPartNumber ?? "";
+            DeleteRecordButton.Visibility = _selectedPart is { Id: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            RefreshLinkedRecords();
+            UpdateRecordLayout();
+        }
+
+        private void RefreshRecordList()
+        {
+            using NovaDbContext context = new NovaDbContext();
+            SearchHelper.LoadSearchList(PartSearchResults, context.Parts, PartSearchBar.Text, hideOnEmpty: false);
+
+            foreach (ListViewItem row in PartSearchResults.Items.OfType<ListViewItem>())
+            {
+                if (row.Tag is Part record)
+                {
+                    row.Content = new StackPanel
+                    {
+                        Spacing = 2,
+                        Margin = new Thickness(0, 5, 0, 5),
+                        Children =
+                        {
+                            new TextBlock { Text = record.PartName, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                            new TextBlock { Text = record.PrimaryPartNumber, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196)) }
+                        }
+                    };
+                }
+            }
+        }
+
+        private void ResetSelectedRelationship()
+        {
+            _selectedCompany = null;
+            _selectedPartCompany = null;
+            CompanyList.SelectedItem = null;
+            SelectedCompanyText.Text = "No Company Selected";
+            CompanyPartNumberText.Text = "";
+            RelationshipTypeComboBox.SelectedItem = null;
+        }
+
+        private void RefreshLinkedRecords()
+        {
+            int? selectedLinkId = _selectedPartCompany?.Id;
+            LinkedRecords.Items.Clear();
+            PricingLinks.Items.Clear();
+
+            if (_selectedPart is { Id: > 0 } record)
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                List<PartCompany> links = context.PartCompanies
+                        .Include(link => link.Company)
+                        .Where(link => link.PartId == record.Id)
+                        .OrderBy(link => link.Id)
+                        .ToList();
+
+                foreach (PartCompany link in links)
+                {
+                    string title = link.Company.Name;
+                    string detail = string.IsNullOrWhiteSpace(link.CompanyPartNumber)
+                        ? link.RelationshipType
+                        : $"{link.RelationshipType} · {link.CompanyPartNumber}";
+
+                    LinkedRecords.Items.Add(new ListViewItem
+                    {
+                        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                        Padding = new Thickness(0),
+                        Content = new Border
+                        {
+                            BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 73, 64, 82)),
+                            BorderThickness = new Thickness(0, 0, 0, 1),
+                            Padding = new Thickness(16, 10, 16, 10),
+                            Child = new StackPanel
+                            {
+                                Spacing = 4,
+                                Children =
+                                {
+                                    new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                                    new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.LightGray) }
+                                }
+                            }
+                        },
+                        Tag = link
+                    });
+
+                    ComboBoxItem option = new ComboBoxItem { Content = title, Tag = link };
+                    PricingLinks.Items.Add(option);
+
+                    if (link.Id == selectedLinkId)
+                    {
+                        PricingLinks.SelectedItem = option;
+                    }
+                }
+            }
+
+            NoLinkedRecordsText.Visibility = LinkedRecords.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (PricingLinks.SelectedItem == null && PricingLinks.Items.Count > 0)
+            {
+                PricingLinks.SelectedIndex = 0;
+            }
+            else if (PricingLinks.SelectedItem == null)
+            {
+                ClearPricing();
+            }
+        }
+
+        private void LinkedRecords_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (LinkedRecords.SelectedItem is ListViewItem { Tag: PartCompany link })
+            {
+                _selectedCompany = link.Company;
+                SelectedCompanyText.Text = link.Company.Name;
+                PopulateCompanyFields();
+                PricingLinks.SelectedItem = PricingLinks.Items.OfType<ComboBoxItem>()
+                        .FirstOrDefault(i => i.Tag is PartCompany pc && pc.Id == link.Id);
+            }
+        }
+
+        private void PricingLinks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (PricingLinks.SelectedItem is ComboBoxItem { Tag: PartCompany link })
+            {
+                PriceHelper.ReloadPriceHistory(PriceHistoryList, link.Id, this.XamlRoot);
+                AddRecordPriceButton.IsEnabled = true;
+            }
+            else
+            {
+                ClearPricing();
+            }
+        }
+
+        private void ClearPricing()
+        {
+            PriceHistoryList.Items.Clear();
+            AddRecordPriceButton.IsEnabled = false;
+        }
     }
 }

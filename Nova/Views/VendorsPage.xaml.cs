@@ -34,6 +34,9 @@ namespace Nova.Views
         public VendorsPage()
         {
             InitializeComponent();
+            SelectRecordTab(DetailsTab);
+            RefreshRecordList();
+            RefreshRecordEditor();
             LoadParts();
         }
 
@@ -81,20 +84,17 @@ namespace Nova.Views
             if (await DialogHelper.ConfirmClearAsync(this.XamlRoot, "vendor"))
             {
                 ClearAllFields();
+                OpenRecordEditor();
             }
 
             return;
         }
 
-        private async void AddVendorCost_Click(object sender, RoutedEventArgs args)
+        private async void AddVendorCost_Click(object sender, RoutedEventArgs e)
         {
-            if (_selectedCompany == null || _selectedPart == null)
+            if (PricingLinks.SelectedItem is ComboBoxItem { Tag: PartCompany link })
             {
-                return;
-            }
-            else if (_selectedPartCompany != null)
-            {
-                await PriceHelper.CreatePriceEntry(VendorPriceHistoryList, LatestVendorCostText, _selectedPartCompany.Id, this.XamlRoot);
+                await PriceHelper.CreatePriceEntry(VendorPriceHistoryList, link.Id, this.XamlRoot, "Cost");
             }
         }
 
@@ -199,6 +199,8 @@ namespace Nova.Views
                 }
 
                 _selectedCompany = c;
+                RefreshRecordList();
+                OpenRecordEditor();
                 DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
 
             }
@@ -222,8 +224,7 @@ namespace Nova.Views
 
         private void VendorSearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
-            using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadSearchList(VendorSearchResults, context.Companies, VendorSearchBar.Text, SearchHelper.CompanyFilter.Vendor);
+            RefreshRecordList();
         }
 
         private void VendorPartSearchBar_TextChanged(object sender, TextChangedEventArgs args)
@@ -244,6 +245,9 @@ namespace Nova.Views
             }
 
             _selectedCompany = (Company)item.Tag;
+            ResetSelectedRelationship();
+            SelectRecordTab(DetailsTab);
+            OpenRecordEditor();
             DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
 
             PopulateVendorFields();
@@ -288,6 +292,7 @@ namespace Nova.Views
             if (success)
             {
                 _selectedPartCompany = pc;
+                RefreshLinkedRecords();
             }
 
         }
@@ -315,13 +320,16 @@ namespace Nova.Views
 
             SelectedVendorPartText.Text = "No Part Selected";
             VendorPartNumberText.Text = "";
-            LatestVendorCostText.Text = "$0.00";
             VendorPriceHistoryList.Items.Clear();
 
             _selectedCompany = null;
             DeleteRecordButton.IsEnabled = false;
             _selectedPart = null;
             _selectedPartCompany = null;
+            _recordEditorOpen = false;
+            SelectRecordTab(DetailsTab);
+            RefreshRecordList();
+            RefreshRecordEditor();
         }
 
         private void PopulateVendorFields()
@@ -351,8 +359,6 @@ namespace Nova.Views
             if (pc == null)
             {
                 VendorPartNumberText.Text = "";
-                LatestVendorCostText.Text = "$0.00";
-                VendorPriceHistoryList.Items.Clear();
                 _selectedPartCompany = null;
 
                 return;
@@ -360,7 +366,6 @@ namespace Nova.Views
 
             VendorPartNumberText.Text = pc.CompanyPartNumber;
 
-            PriceHelper.ReloadPriceHistory(VendorPriceHistoryList, LatestVendorCostText, pc.Id, this.XamlRoot);
 
             _selectedPartCompany = pc;
         }
@@ -372,5 +377,216 @@ namespace Nova.Views
             SearchHelper.LoadSearchList(VendorPartList, context.Parts, "", hideOnEmpty: false);
         }
 
+        private bool _recordEditorOpen;
+        private bool _narrowRecordLayout;
+        private bool _recordLayoutInitialized;
+
+        private void RecordLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            _narrowRecordLayout = e.NewSize.Width < 720;
+            UpdateRecordLayout();
+
+            if (!_recordLayoutInitialized && !_narrowRecordLayout && !_recordEditorOpen &&
+                VendorSearchResults.Items.Count > 0)
+            {
+                VendorSearchResults.SelectedIndex = 0;
+            }
+
+            _recordLayoutInitialized = true;
+        }
+
+        private void UpdateRecordLayout()
+        {
+            RecordWorkspace.ColumnSpacing = _narrowRecordLayout ? 0 : 14;
+            HeaderActions.Margin = _narrowRecordLayout ? new Thickness(0, 10, 0, 0) : new Thickness(10, 0, 0, 0);
+            Grid.SetRow(HeaderActions, _narrowRecordLayout ? 1 : 0);
+            Grid.SetColumn(HeaderActions, _narrowRecordLayout ? 0 : 1);
+            HeaderActionsColumn.Width = _narrowRecordLayout ? new GridLength(0) : GridLength.Auto;
+
+            CatalogColumn.Width = _narrowRecordLayout
+                ? new GridLength(1, GridUnitType.Star)
+                : new GridLength(230);
+
+            RecordCatalog.Visibility = _narrowRecordLayout && _recordEditorOpen ? Visibility.Collapsed : Visibility.Visible;
+            Grid.SetColumn(RecordEditor, _narrowRecordLayout ? 0 : 1);
+            EditorColumn.Width = _narrowRecordLayout ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            RecordEditor.Visibility = _recordEditorOpen ? Visibility.Visible : Visibility.Collapsed;
+            BackToRecordsButton.Visibility = _narrowRecordLayout ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BackToRecords_Click(object sender, RoutedEventArgs e)
+        {
+            _recordEditorOpen = false;
+            DeleteRecordButton.IsEnabled = false;
+            VendorSearchResults.SelectedItem = null;
+            UpdateRecordLayout();
+            VendorSearchBar.Focus(FocusState.Programmatic);
+        }
+
+        private void RecordTab_Click(object sender, RoutedEventArgs e)
+        {
+            SelectRecordTab((Button)sender);
+        }
+
+        private void SelectRecordTab(Button selected)
+        {
+            foreach (Button tab in new[] { DetailsTab, LinksTab, PricingTab })
+            {
+                bool active = tab == selected;
+                tab.Background = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 45, 38, 57) : Microsoft.UI.Colors.Transparent);
+                tab.BorderBrush = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 196, 168, 255) : Microsoft.UI.Colors.Transparent);
+                tab.Foreground = new SolidColorBrush(active ? Microsoft.UI.ColorHelper.FromArgb(255, 209, 188, 255) : Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196));
+            }
+
+            RecordDetails.Visibility = selected == DetailsTab ? Visibility.Visible : Visibility.Collapsed;
+            RecordLinks.Visibility = selected == LinksTab ? Visibility.Visible : Visibility.Collapsed;
+            RecordPricing.Visibility = selected == PricingTab ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OpenRecordEditor()
+        {
+            _recordEditorOpen = true;
+            RefreshRecordEditor();
+        }
+
+        private void RefreshRecordEditor()
+        {
+            RecordHeading.Text = _selectedCompany?.Name ?? "";
+            RecordCode.Text = _selectedCompany?.CompanyNumber ?? "";
+            DeleteRecordButton.Visibility = _selectedCompany is { Id: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            RefreshLinkedRecords();
+            UpdateRecordLayout();
+        }
+
+        private void RefreshRecordList()
+        {
+            using NovaDbContext context = new NovaDbContext();
+            SearchHelper.LoadSearchList(VendorSearchResults, context.Companies, VendorSearchBar.Text, SearchHelper.CompanyFilter.Vendor, hideOnEmpty: false);
+
+            foreach (ListViewItem row in VendorSearchResults.Items.OfType<ListViewItem>())
+            {
+                if (row.Tag is Company record)
+                {
+                    row.Content = new StackPanel
+                    {
+                        Spacing = 2,
+                        Margin = new Thickness(0, 5, 0, 5),
+                        Children =
+                        {
+                            new TextBlock { Text = record.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                            new TextBlock { Text = record.CompanyNumber, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 185, 177, 196)) }
+                        }
+                    };
+                }
+            }
+        }
+
+        private void ResetSelectedRelationship()
+        {
+            _selectedPart = null;
+            _selectedPartCompany = null;
+            VendorPartList.SelectedItem = null;
+            SelectedVendorPartText.Text = "No Part Selected";
+            VendorPartNumberText.Text = "";
+            
+        }
+
+        private void RefreshLinkedRecords()
+        {
+            int? selectedLinkId = _selectedPartCompany?.Id;
+            LinkedRecords.Items.Clear();
+            PricingLinks.Items.Clear();
+
+            if (_selectedCompany is { Id: > 0 } record)
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                List<PartCompany> links = context.PartCompanies
+                        .Include(link => link.Part)
+                        .Where(link => link.CompanyId == record.Id && (link.RelationshipType == "Vendor" || link.RelationshipType == "Both"))
+                        .OrderBy(link => link.Id)
+                        .ToList();
+
+                foreach (PartCompany link in links)
+                {
+                    string title = link.Part.PrimaryPartNumber + " – " + link.Part.PartName;
+                    string detail = string.IsNullOrWhiteSpace(link.CompanyPartNumber)
+                        ? link.RelationshipType
+                        : $"{link.RelationshipType} · {link.CompanyPartNumber}";
+
+                    LinkedRecords.Items.Add(new ListViewItem
+                    {
+                        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                        Padding = new Thickness(0),
+                        Content = new Border
+                        {
+                            BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 73, 64, 82)),
+                            BorderThickness = new Thickness(0, 0, 0, 1),
+                            Padding = new Thickness(16, 10, 16, 10),
+                            Child = new StackPanel
+                            {
+                                Spacing = 4,
+                                Children =
+                                {
+                                    new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                                    new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.LightGray) }
+                                }
+                            }
+                        },
+                        Tag = link
+                    });
+
+                    ComboBoxItem option = new ComboBoxItem { Content = title, Tag = link };
+                    PricingLinks.Items.Add(option);
+
+                    if (link.Id == selectedLinkId)
+                    {
+                        PricingLinks.SelectedItem = option;
+                    }
+                }
+            }
+
+            NoLinkedRecordsText.Visibility = LinkedRecords.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (PricingLinks.SelectedItem == null && PricingLinks.Items.Count > 0)
+            {
+                PricingLinks.SelectedIndex = 0;
+            }
+            else if (PricingLinks.SelectedItem == null)
+            {
+                ClearPricing();
+            }
+        }
+
+        private void LinkedRecords_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (LinkedRecords.SelectedItem is ListViewItem { Tag: PartCompany link })
+            {
+                _selectedPart = link.Part;
+                SelectedVendorPartText.Text = link.Part.PrimaryPartNumber + " – " + link.Part.PartName;
+                PopulatePartFields();
+                PricingLinks.SelectedItem = PricingLinks.Items.OfType<ComboBoxItem>()
+                        .FirstOrDefault(i => i.Tag is PartCompany pc && pc.Id == link.Id);
+            }
+        }
+
+        private void PricingLinks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (PricingLinks.SelectedItem is ComboBoxItem { Tag: PartCompany link })
+            {
+                PriceHelper.ReloadPriceHistory(VendorPriceHistoryList, link.Id, this.XamlRoot);
+                AddRecordPriceButton.IsEnabled = true;
+            }
+            else
+            {
+                ClearPricing();
+            }
+        }
+
+        private void ClearPricing()
+        {
+            VendorPriceHistoryList.Items.Clear();
+            AddRecordPriceButton.IsEnabled = false;
+        }
     }
 }

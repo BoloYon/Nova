@@ -20,22 +20,86 @@
             PaneDisplayMode="Auto"
             CompactModeThresholdWidth="0"
             ExpandedModeThresholdWidth="1050"
-            CompactPaneLength="56"
-            OpenPaneLength="224"
+            CompactPaneLength="48"
+            OpenPaneLength="148"
+            PaneTitle="Nova"
+            IsBackButtonVisible="Collapsed"
             ItemInvoked="MainNavigation_ItemInvoked">
 
             <NavigationView.Resources>
-                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1B1922"/>
-                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1B1922"/>
+                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1A1822"/>
+                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1A1822"/>
                 <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#EAE4F8"/>
                 <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#FFFFFF"/>
                 <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#F3E8FF"/>
                 <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#FFFFFF"/>
                 <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#2B2637"/>
-                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#373048"/>
+                <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#372E49"/>
                 <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#433956"/>
                 <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#C8B3FF"/>
             </NavigationView.Resources>
+
+            <NavigationView.PaneToggleButtonStyle>
+                <Style TargetType="Button">
+                    <Setter Property="MinHeight" Value="44"/>
+                    <Setter Property="Foreground" Value="#D1BCFF"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="ToggleSurface"
+                                      Background="Transparent"
+                                      CornerRadius="6"
+                                      Height="{TemplateBinding MinHeight}">
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualStateGroup.Transitions>
+                                                <VisualTransition GeneratedDuration="0:0:0.09"/>
+                                            </VisualStateGroup.Transitions>
+                                            <VisualState x:Name="Normal"/>
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="ToggleSurface.Background" Value="#2B2637"/>
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="ToggleSurface.Background" Value="#372E49"/>
+                                                    <Setter Target="BrandScale.ScaleX" Value="0.83"/>
+                                                    <Setter Target="BrandScale.ScaleY" Value="0.83"/>
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled"/>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+
+                                    <Grid Width="{TemplateBinding MinWidth}">
+                                        <SymbolIcon Symbol="AllApps"
+                                                    Foreground="{TemplateBinding Foreground}"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    RenderTransformOrigin="0.5,0.5">
+                                            <SymbolIcon.RenderTransform>
+                                                <ScaleTransform x:Name="BrandScale"/>
+                                            </SymbolIcon.RenderTransform>
+                                        </SymbolIcon>
+                                    </Grid>
+
+                                    <ContentPresenter Grid.Column="1"
+                                                      Content="{TemplateBinding Content}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      VerticalAlignment="Center"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </NavigationView.PaneToggleButtonStyle>
 
             <NavigationView.MenuItems>
                 

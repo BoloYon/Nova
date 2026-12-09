@@ -17,7 +17,7 @@ namespace Nova.Helpers
         public class PriceDialogParts
         {
             public ContentDialog Dialog { get; set; } = null!;
-            public TextBox DateTextBox { get; set; } = null!;
+            public CalendarDatePicker DatePicker { get; set; } = null!;
             public TextBox PriceTextBox { get; set; } = null!;
             public TextBlock ErrorText { get; set; } = null!;
         }
@@ -98,10 +98,10 @@ namespace Nova.Helpers
         }
 
         //Creates a special price entry dialog
-        public static PriceDialogParts CreatePriceDialog(XamlRoot xaml)
+        public static PriceDialogParts CreatePriceDialog(XamlRoot xaml, string entryName = "Price")
         {
             //Make a new dialog object
-            ContentDialog addPriceDialog = DialogHelper.CreateDialog("Add Price Entry", "Add", "Cancel", xaml);
+            ContentDialog addPriceDialog = DialogHelper.CreateDialog($"Add {entryName}", "Add", "Cancel", xaml);
 
             //Make the actual content for the dialog
             StackPanel dialogContent = new StackPanel();
@@ -110,11 +110,11 @@ namespace Nova.Helpers
             TextBlock dateLabel = new TextBlock();
             dateLabel.Text = "Date";
 
-            TextBox dateTextBox = new TextBox();
-            dateTextBox.PlaceholderText = "MM/YYYY";
+            CalendarDatePicker datePicker = new CalendarDatePicker();
+            datePicker.Date = DateTimeOffset.Now.Date;
 
             TextBlock priceLabel = new TextBlock();
-            priceLabel.Text = "Price";
+            priceLabel.Text = "Amount";
 
             TextBox priceTextBox = new TextBox();
             priceTextBox.PlaceholderText = "0.00";
@@ -124,7 +124,7 @@ namespace Nova.Helpers
             errorText.Foreground = new SolidColorBrush(Colors.Red);
 
             dialogContent.Children.Add(dateLabel);
-            dialogContent.Children.Add(dateTextBox);
+            dialogContent.Children.Add(datePicker);
             dialogContent.Children.Add(priceLabel);
             dialogContent.Children.Add(priceTextBox);
             dialogContent.Children.Add(errorText);
@@ -134,7 +134,7 @@ namespace Nova.Helpers
 
             PriceDialogParts newPD = new PriceDialogParts();
             newPD.Dialog = addPriceDialog;
-            newPD.DateTextBox = dateTextBox;
+            newPD.DatePicker = datePicker;
             newPD.PriceTextBox = priceTextBox;
             newPD.ErrorText = errorText;
 
