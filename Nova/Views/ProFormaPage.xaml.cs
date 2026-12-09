@@ -118,6 +118,7 @@ namespace Nova.Views
 
             //Set the selected proforma
             _selectedProForma = pf;
+            DeleteRecordButton.IsEnabled = _selectedProForma is { Id: > 0 };
             _selectedCustomer = pf.Customer;
 
             //Fill proforma information
@@ -301,6 +302,7 @@ namespace Nova.Views
                 await context.SaveChangesAsync();
 
                 _selectedProForma = pf;
+                DeleteRecordButton.IsEnabled = _selectedProForma is { Id: > 0 };
 
                 dialog.Title = "SUCCESS";
                 msg.Text = $"Pro Forma was {updatedOrSaved}.";
@@ -314,9 +316,48 @@ namespace Nova.Views
             await dialog.ShowAsync();
         }
 
-        private void NewProFormaButton_Click(object sender, RoutedEventArgs e)
+        private async void DeleteRecordButton_Click(object sender, RoutedEventArgs e)
         {
-            ClearAllFields();
+            if (_selectedProForma is not { Id: > 0 } selected)
+            {
+                return;
+            }
+
+            if (!await DialogHelper.ConfirmDeleteRecord(this.XamlRoot, $"pro forma {selected.ProformaNumber}"))
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                //Check the saved record and delete it in one database command
+                int deleted = context.ProFormas
+                        .Where(p => p.Id == selected.Id && !context.Invoices.Any(i => i.SourceProFormaId == p.Id))
+                        .ExecuteDelete();
+
+                if (deleted == 0)
+                {
+                    await DialogHelper.ShowDeleteError(this.XamlRoot, "This Pro Forma is missing or already linked to an invoice.");
+                    return;
+                }
+
+                ClearAllFields();
+                ProFormaSearchResults.Items.Clear();
+            }
+            catch (Exception ex)
+            {
+                await DialogHelper.ShowDeleteError(this.XamlRoot, ex.InnerException?.Message ?? ex.Message);
+            }
+        }
+
+        private async void NewProFormaButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (await DialogHelper.ConfirmClearAsync(this.XamlRoot, "pro forma"))
+            {
+                ClearAllFields();
+            }
         }
 
 
@@ -1037,6 +1078,7 @@ namespace Nova.Views
             //Reset state variables
             _selectedCustomer = null;
             _selectedProForma = null;
+            DeleteRecordButton.IsEnabled = false;
             _temporaryPart = null;
 
             //Clear Pro Forma fields

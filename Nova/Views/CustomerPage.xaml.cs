@@ -50,6 +50,7 @@ namespace Nova.Views
             }
 
             _selectedCompany = (Company)item.Tag;
+            DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
 
             PopulateCompanyFields();
 
@@ -203,6 +204,7 @@ namespace Nova.Views
                 saveDialog.Title = "SUCCESS";
                 message.Text = $"'{c.Name}' was {updatedOrSaved}.";
                 _selectedCompany = c;
+                DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
             }
             catch (DbUpdateException)
             {
@@ -211,6 +213,110 @@ namespace Nova.Views
             }
 
             await saveDialog.ShowAsync();
+        }
+
+        private async void DeleteRecordButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedCompany is not { Id: > 0 } selected)
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                Company? customer = context.Companies.AsNoTracking()
+                        .FirstOrDefault(c => c.Id == selected.Id && c.IsCustomer);
+
+                if (customer == null)
+                {
+                    await DialogHelper.ShowDeleteError(this.XamlRoot, "This customer is no longer active.");
+                    return;
+                }
+
+                bool keepVendor = customer.IsVendor;
+                bool hasDocuments = HasSavedDocuments(context, customer.Id);
+                string action = keepVendor ? "Remove customer role" : hasDocuments ? "Archive customer" : "Delete customer";
+
+                ContentDialog dialog = DialogHelper.CreateDialog($"{action} for {customer.Name}?", action, "Cancel", this.XamlRoot);
+                dialog.DefaultButton = ContentDialogButton.Close;
+
+                if (keepVendor)
+                {
+                    dialog.Content = "Customer-only part links and their pricing will be removed. Vendor links, shared pricing, and saved documents will stay.";
+                }
+                else if (hasDocuments)
+                {
+                    dialog.Content = "This customer will be hidden from customer searches. Saved invoices, Pro Formas, and pricing history will stay.";
+                }
+                else
+                {
+                    dialog.Content = "The customer, its part links, and its pricing history will be deleted. The parts will stay.";
+                }
+
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    return;
+                }
+
+                using (var transaction = context.Database.BeginTransaction())
+                {
+                    //Check again in case the customer changed while the dialog was open
+                    customer = context.Companies.FirstOrDefault(c => c.Id == selected.Id && c.IsCustomer);
+
+                    if (customer == null || customer.IsVendor != keepVendor ||
+                        HasSavedDocuments(context, customer.Id) != hasDocuments)
+                    {
+                        throw new InvalidOperationException("This customer changed. Select it again and retry.");
+                    }
+
+                    if (keepVendor || !hasDocuments)
+                    {
+                        List<PartCompany> links = context.PartCompanies
+                                .Include(link => link.PriceHistory)
+                                .Where(link => link.CompanyId == customer.Id)
+                                .ToList();
+
+                        foreach (PartCompany link in links)
+                        {
+                            if (!keepVendor || link.RelationshipType == "Customer")
+                            {
+                                context.PartCompanies.Remove(link);
+                            }
+                            else if (link.RelationshipType == "Both")
+                            {
+                                link.RelationshipType = "Vendor";
+                            }
+                        }
+                    }
+
+                    if (keepVendor || hasDocuments)
+                    {
+                        //Keep the company available to its vendor role or saved documents
+                        customer.IsCustomer = false;
+                    }
+                    else
+                    {
+                        context.Companies.Remove(customer);
+                    }
+
+                    context.SaveChanges();
+                    transaction.Commit();
+                }
+
+                ClearAllFields();
+            }
+            catch (Exception ex)
+            {
+                await DialogHelper.ShowDeleteError(this.XamlRoot, ex.InnerException?.Message ?? ex.Message);
+            }
+        }
+
+        private bool HasSavedDocuments(NovaDbContext context, int customerId)
+        {
+            return context.Invoices.Any(i => i.CustomerId == customerId) ||
+                    context.ProFormas.Any(p => p.CustomerId == customerId);
         }
 
         private async void NewCustomer_Click(object sender, RoutedEventArgs args)
@@ -283,6 +389,7 @@ namespace Nova.Views
             CustomerQuoteHistoryList.Items.Clear();
 
             _selectedCompany = null;
+            DeleteRecordButton.IsEnabled = false;
             _selectedPart = null;
             _selectedPartCompany = null;
         }

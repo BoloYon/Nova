@@ -66,6 +66,24 @@ namespace Nova.Helpers
             return result == ContentDialogResult.Primary;
         }
 
+        public static async Task<bool> ConfirmDeleteRecord(XamlRoot xaml, string record)
+        {
+            ContentDialog dialog = CreateDialog($"Delete {record}?", "Delete", "Cancel", xaml);
+
+            dialog.Content = "This permanently deletes the saved record.";
+            dialog.DefaultButton = ContentDialogButton.Close;
+
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+
+        public static async Task ShowDeleteError(XamlRoot xaml, string message)
+        {
+            ContentDialog dialog = CreateDialog("Could not delete record", "", "Okay", xaml);
+
+            dialog.Content = message;
+            await dialog.ShowAsync();
+        }
+
         //Makes a dialog
         public static ContentDialog CreateDialog(string title, string primaryText, string closeText, XamlRoot xamlroot)
         {

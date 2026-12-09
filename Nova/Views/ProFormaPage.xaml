@@ -20,9 +20,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderActionsColumn.Width" Value="Auto"/>
-                        <Setter Target="NewProFormaButton.(Grid.Row)" Value="0"/>
-                        <Setter Target="NewProFormaButton.(Grid.Column)" Value="1"/>
-                        <Setter Target="NewProFormaButton.Margin" Value="16,0,0,0"/>
+                        <Setter Target="HeaderActions.(Grid.Row)" Value="0"/>
+                        <Setter Target="HeaderActions.(Grid.Column)" Value="1"/>
+                        <Setter Target="HeaderActions.Margin" Value="16,0,0,0"/>
                         <Setter Target="PageLayout.Padding" Value="28"/>
                         <Setter Target="DetailsRowGap.Height" Value="0"/>
                         <Setter Target="SummaryRowGap.Height" Value="0"/>
@@ -80,15 +80,34 @@
                                Foreground="#9E9EA8"/>
                 </StackPanel>
 
-                <Button x:Name="NewProFormaButton"
-                    Grid.Row="1"
-                    Margin="0,12,0,0"
-                        Content="New Pro Forma"
-                        Padding="18,9"
-                        Background="#7659B0"
-                        Foreground="White"
-                        VerticalAlignment="Center"
-                        Click="NewProFormaButton_Click"/>
+                <StackPanel x:Name="HeaderActions"
+                            Grid.Row="1"
+                            Margin="0,12,0,0"
+                            Orientation="Horizontal"
+                            Spacing="10">
+
+                    <Button x:Name="DeleteRecordButton"
+                            Style="{StaticResource NovaDeleteButtonStyle}"
+                            IsEnabled="False"
+                            Click="DeleteRecordButton_Click">
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <SymbolIcon Symbol="Delete"/>
+                            <TextBlock Text="Delete Pro Forma"/>
+                        </StackPanel>
+
+                    </Button>
+
+                    <Button x:Name="NewProFormaButton"
+                            Content="New Pro Forma"
+                            Padding="18,9"
+                            Background="#7659B0"
+                            Foreground="White"
+                            VerticalAlignment="Center"
+                            Click="NewProFormaButton_Click"/>
+
+                </StackPanel>
             </Grid>
 
 

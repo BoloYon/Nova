@@ -59,6 +59,7 @@ namespace Nova.Views
             }
 
             _selectedPart = (Part)item.Tag;
+            DeleteRecordButton.IsEnabled = _selectedPart is { Id: > 0 };
 
             PopulatePartFields();
 
@@ -102,6 +103,43 @@ namespace Nova.Views
                 PopulateCompanyFields();
             }
 
+        }
+
+        private async void DeleteRecordButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedPart is not { Id: > 0 } selected)
+            {
+                return;
+            }
+
+            if (!await DialogHelper.ConfirmDeleteRecord(this.XamlRoot, $"part {selected.PrimaryPartNumber}"))
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                //Check the saved record and delete it in one database command
+                int deleted = context.Parts
+                        .Where(p => p.Id == selected.Id && !context.InvoiceItems.Any(i => i.PartId == p.Id) &&
+                        !context.ProFormaItems.Any(i => i.PartId == p.Id) &&
+                        !context.PartCompanies.Any(link => link.PartId == p.Id))
+                        .ExecuteDelete();
+
+                if (deleted == 0)
+                {
+                    await DialogHelper.ShowDeleteError(this.XamlRoot, "This part is missing or linked to a document or company.");
+                    return;
+                }
+
+                ClearAllFields();
+            }
+            catch (Exception ex)
+            {
+                await DialogHelper.ShowDeleteError(this.XamlRoot, ex.InnerException?.Message ?? ex.Message);
+            }
         }
 
         private async void NewPart_Click(object sender, RoutedEventArgs args)
@@ -429,6 +467,7 @@ namespace Nova.Views
             if (await TrySaveToDB(context, saveDialog, message, $"{p.PartName}"))
             {
                 _selectedPart = p;
+                DeleteRecordButton.IsEnabled = _selectedPart is { Id: > 0 };
             }
         }
 
@@ -497,6 +536,7 @@ namespace Nova.Views
 
             //Clear selected part and company
             _selectedPart = null;
+            DeleteRecordButton.IsEnabled = false;
             _selectedCompany = null;
             _selectedPartCompany = null;
 

@@ -58,9 +58,47 @@ public sealed partial class InvoicesPage : Page
         }
     }
 
-    private void NewInvoiceButton_Click(object sender, RoutedEventArgs e)
+    private async void DeleteRecordButton_Click(object sender, RoutedEventArgs e)
     {
-        ClearAllFields();
+        if (_selectedInvoice is not { Id: > 0, Status: "Draft" } selected)
+        {
+            return;
+        }
+
+        if (!await DialogHelper.ConfirmDeleteRecord(this.XamlRoot, $"invoice {selected.InvoiceNumber}"))
+        {
+            return;
+        }
+
+        try
+        {
+            using NovaDbContext context = new NovaDbContext();
+
+            //Check the saved record and delete it in one database command
+            int deleted = context.Invoices
+                    .Where(i => i.Id == selected.Id && i.Status == "Draft")
+                    .ExecuteDelete();
+
+            if (deleted == 0)
+            {
+                await DialogHelper.ShowDeleteError(this.XamlRoot, "Only saved draft invoices can be deleted.");
+                return;
+            }
+
+            ClearAllFields();
+        }
+        catch (Exception ex)
+        {
+            await DialogHelper.ShowDeleteError(this.XamlRoot, ex.InnerException?.Message ?? ex.Message);
+        }
+    }
+
+    private async void NewInvoiceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (await DialogHelper.ConfirmClearAsync(this.XamlRoot, "invoice"))
+        {
+            ClearAllFields();
+        }
     }
 
     private void ShippingTotalText_TextChanged(object sender, TextChangedEventArgs e)
@@ -568,6 +606,7 @@ public sealed partial class InvoicesPage : Page
     private void DisplayInvoice(Invoice inv)
     {
         _selectedInvoice = inv;
+        DeleteRecordButton.IsEnabled = _selectedInvoice is { Id: > 0, Status: "Draft" };
 
         //Fill invoice information
         InvoiceNumberText.Text = inv.InvoiceNumber;
@@ -705,6 +744,7 @@ public sealed partial class InvoicesPage : Page
         //Reset state variables
         _selectedCustomer = null;
         _selectedInvoice = null;
+        DeleteRecordButton.IsEnabled = false;
 
         //Clear invoice fields
         InvoiceNumberText.Text = "";

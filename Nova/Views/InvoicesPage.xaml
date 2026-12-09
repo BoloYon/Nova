@@ -118,13 +118,31 @@
 
                     </StackPanel>
 
-                    <Button x:Name="NewInvoiceButton"
-                            Content="New Invoice"
-                            Padding="18,9"
-                            Background="#7659B0"
-                            Foreground="White"
-                            VerticalAlignment="Center"
-                            Click="NewInvoiceButton_Click"/>
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="10">
+
+                        <Button x:Name="DeleteRecordButton"
+                                Style="{StaticResource NovaDeleteButtonStyle}"
+                                IsEnabled="False"
+                                Click="DeleteRecordButton_Click">
+
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <SymbolIcon Symbol="Delete"/>
+                                <TextBlock Text="Delete Invoice"/>
+                            </StackPanel>
+
+                        </Button>
+
+                        <Button x:Name="NewInvoiceButton"
+                                Content="New Invoice"
+                                Padding="18,9"
+                                Background="#7659B0"
+                                Foreground="White"
+                                VerticalAlignment="Center"
+                                Click="NewInvoiceButton_Click"/>
+
+                    </StackPanel>
 
                 </StackPanel>
 

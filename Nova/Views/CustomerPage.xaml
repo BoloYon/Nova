@@ -80,15 +80,34 @@
 
                 </StackPanel>
 
-                <Button x:Name="HeaderActions"
-                    Grid.Row="1"
-                    Margin="0,12,0,0"
-                    Content="New Customer"
-                    Padding="18,9"
-                    VerticalAlignment="Center"
-                    Background="#7659B0"
-                    Foreground="White"
-                    Click="NewCustomer_Click"/>
+                <StackPanel x:Name="HeaderActions"
+                            Grid.Row="1"
+                            Margin="0,12,0,0"
+                            Orientation="Horizontal"
+                            Spacing="10">
+
+                    <Button x:Name="DeleteRecordButton"
+                            Style="{StaticResource NovaDeleteButtonStyle}"
+                            IsEnabled="False"
+                            Click="DeleteRecordButton_Click">
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <SymbolIcon Symbol="Delete"/>
+                            <TextBlock Text="Delete Customer"/>
+                        </StackPanel>
+
+                    </Button>
+
+                    <Button
+                        Content="New Customer"
+                        Padding="18,9"
+                        VerticalAlignment="Center"
+                        Background="#7659B0"
+                        Foreground="White"
+                        Click="NewCustomer_Click"/>
+
+                </StackPanel>
 
             </Grid>
 

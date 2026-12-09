@@ -38,6 +38,44 @@ namespace Nova.Views
         }
 
         //EVENT HANDLERS:
+        private async void DeleteRecordButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedCompany is not { Id: > 0 } selected)
+            {
+                return;
+            }
+
+            if (!await DialogHelper.ConfirmDeleteRecord(this.XamlRoot, $"vendor {selected.Name}"))
+            {
+                return;
+            }
+
+            try
+            {
+                using NovaDbContext context = new NovaDbContext();
+
+                //Check the saved record and delete it in one database command
+                int deleted = context.Companies
+                        .Where(c => c.Id == selected.Id && c.IsVendor && !c.IsCustomer &&
+                        !context.Invoices.Any(i => i.CustomerId == c.Id) &&
+                        !context.ProFormas.Any(p => p.CustomerId == c.Id) &&
+                        !context.PartCompanies.Any(link => link.CompanyId == c.Id))
+                        .ExecuteDelete();
+
+                if (deleted == 0)
+                {
+                    await DialogHelper.ShowDeleteError(this.XamlRoot, "This vendor is missing, is also a customer, or is linked to a document or part.");
+                    return;
+                }
+
+                ClearAllFields();
+            }
+            catch (Exception ex)
+            {
+                await DialogHelper.ShowDeleteError(this.XamlRoot, ex.InnerException?.Message ?? ex.Message);
+            }
+        }
+
         private async void NewVendor_Click(object sender, RoutedEventArgs args)
         {
             if (await DialogHelper.ConfirmClearAsync(this.XamlRoot, "vendor"))
@@ -161,6 +199,7 @@ namespace Nova.Views
                 }
 
                 _selectedCompany = c;
+                DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
 
             }
             catch (DbUpdateException)
@@ -205,6 +244,7 @@ namespace Nova.Views
             }
 
             _selectedCompany = (Company)item.Tag;
+            DeleteRecordButton.IsEnabled = _selectedCompany is { Id: > 0 };
 
             PopulateVendorFields();
 
@@ -279,6 +319,7 @@ namespace Nova.Views
             VendorPriceHistoryList.Items.Clear();
 
             _selectedCompany = null;
+            DeleteRecordButton.IsEnabled = false;
             _selectedPart = null;
             _selectedPartCompany = null;
         }

@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -108,17 +108,20 @@ namespace Nova.Helpers
             using NovaDbContext context = new NovaDbContext();
 
             //Search each price with pcId
-            foreach (Price price in context.Prices.OrderByDescending(p => p.Date))
-            {
-                if (price.PartCompanyId == pcId)
-                {
-                    PriceResult pr = new PriceResult();
-                    pr.FormattedDate = price.Date.ToString("MM/yyyy");
-                    pr.FormattedPrice = price.Amount.ToString("C");
+            List<Price> prices = context.Prices
+                    .Where(p => p.PartCompanyId == pcId)
+                    .OrderByDescending(p => p.Date)
+                    .ToList();
 
-                    MakePriceItem(pr, price, list, latestPrice, pcId, xaml);
-                    latestPrice.Text = GetLatestPrice(pcId);
-                } 
+            latestPrice.Text = prices.FirstOrDefault()?.Amount.ToString("C") ?? "$0.00";
+
+            foreach (Price price in prices)
+            {
+                PriceResult pr = new PriceResult();
+                pr.FormattedDate = price.Date.ToString("MM/yyyy");
+                pr.FormattedPrice = price.Amount.ToString("C");
+
+                MakePriceItem(pr, price, list, latestPrice, pcId, xaml);
             }
         }
 
