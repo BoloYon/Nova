@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Collections.Generic;
@@ -32,6 +33,13 @@ namespace Nova
         private void MainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
             string? clickedItem = args.InvokedItemContainer?.Tag?.ToString();
+            if (clickedItem == "TogglePane")
+            {
+                AnimateNovaIcon();
+                sender.IsPaneOpen = !sender.IsPaneOpen;
+                return;
+            }
+
             Type? page = GetPageType(clickedItem);
 
             //Avoid refreshing the same page from the side-bar
@@ -56,6 +64,32 @@ namespace Nova
 
         //Helper Functions
 
+        private void AnimateNovaIcon()
+        {
+            if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+            {
+                return;
+            }
+
+            Storyboard animation = new Storyboard();
+
+            foreach (string property in new[] { "ScaleX", "ScaleY" })
+            {
+                DoubleAnimation squish = new DoubleAnimation
+                {
+                    To = 0.83,
+                    Duration = new Duration(TimeSpan.FromMilliseconds(75)),
+                    AutoReverse = true
+                };
+
+                Storyboard.SetTarget(squish, NovaIconScale);
+                Storyboard.SetTargetProperty(squish, property);
+                animation.Children.Add(squish);
+            }
+
+            animation.Begin();
+        }
+
         private Type? GetPageType(string? tag)
         {
             return tag switch
@@ -66,6 +100,7 @@ namespace Nova
                 "Parts" => typeof(PartsPage),
                 "ProFormas" => typeof(ProFormaPage),
                 "Invoices" => typeof(InvoicesPage),
+                "Reports" => typeof(ReportsPage),
                 _ => null
             };
         }
