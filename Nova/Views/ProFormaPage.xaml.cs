@@ -255,6 +255,7 @@ namespace Nova.Views
                     //Grab the actual DB version so EF doesnt explode
                     pf = await context.ProFormas
                         .Include(p => p.Items)
+                            .ThenInclude(i => i.Part)
                         .FirstOrDefaultAsync(p => p.Id == _selectedProForma.Id);
 
                     if (pf == null)
@@ -308,6 +309,13 @@ namespace Nova.Views
                 }
 
                 await context.SaveChangesAsync();
+
+                //Keep each part available when the saved pro forma is passed to Invoices
+                foreach (ListViewItem item in ProFormaItemsList.Items)
+                {
+                    ProFormaItemRowData data = (ProFormaItemRowData)item.Tag;
+                    data.Item.Part ??= data.Part;
+                }
 
                 _selectedProForma = pf;
                 DeleteRecordButton.IsEnabled = _selectedProForma is { Id: > 0 };
@@ -481,9 +489,9 @@ namespace Nova.Views
         {
             TextBox searchBar = (TextBox)sender;
 
-            NovaDbContext context = new NovaDbContext();
+            using NovaDbContext context = new NovaDbContext();
 
-            SearchHelper.LoadSearchList(list, context.Parts, searchBar.Text, hideOnEmpty: false);
+            SearchHelper.LoadPartSearchList(list, context.Parts, searchBar.Text, limit: SearchHelper.PartPickerLimit);
         }
 
         private void PartSearchBar_GotFocus(object sender, RoutedEventArgs e, ListView list, TextBox searchBar)
@@ -492,7 +500,7 @@ namespace Nova.Views
 
             using NovaDbContext context = new NovaDbContext();
 
-            SearchHelper.LoadSearchList(list, context.Parts, searchBar.Text, hideOnEmpty: false);
+            SearchHelper.LoadPartSearchList(list, context.Parts, searchBar.Text, limit: SearchHelper.PartPickerLimit);
         }
 
         private void PartSearchBar_LostFocus(object sender, RoutedEventArgs e, ListView list)

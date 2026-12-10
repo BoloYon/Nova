@@ -69,7 +69,7 @@ namespace Nova.Views
         private void CustomerPartSearchBar_TextChanged(object sender, TextChangedEventArgs args)
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, CustomerPartSearchBar.Text);
+            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, CustomerPartSearchBar.Text, limit: SearchHelper.PartPickerLimit);
         }
 
         private async void SaveCustomerPartNumber_Click(object sender, RoutedEventArgs args)
@@ -408,7 +408,7 @@ namespace Nova.Views
         private void LoadParts()
         {
             using NovaDbContext context = new NovaDbContext();
-            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, "");
+            SearchHelper.LoadPartSearchList(CustomerPartList, context.Parts, "", limit: SearchHelper.PartPickerLimit);
         }
 
         private bool _recordEditorOpen;

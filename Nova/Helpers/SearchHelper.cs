@@ -23,9 +23,10 @@ namespace Nova.Helpers
         }
 
         private const int SearchLimit = 100;
+        public const int PartPickerLimit = 50;
 
         //Load a short list from the database before creating any rows
-        public static void LoadPartSearchList(ListView list, IQueryable<Part> parts, string text, bool includeArchived = false)
+        public static void LoadPartSearchList(ListView list, IQueryable<Part> parts, string text, bool includeArchived = false, int limit = SearchLimit)
         {
             text = text.Trim().ToLowerInvariant();
 
@@ -39,10 +40,10 @@ namespace Nova.Helpers
                 parts = parts.Where(p => p.PartName.ToLower().Contains(text) || p.PrimaryPartNumber.ToLower().Contains(text));
             }
 
-            List<Part> matches = parts.AsNoTracking().OrderBy(p => p.PartName).ThenBy(p => p.Id).Take(SearchLimit + 1).ToList();
+            List<Part> matches = parts.AsNoTracking().OrderBy(p => p.PartName).ThenBy(p => p.Id).Take(limit + 1).ToList();
             list.Items.Clear();
-            LoadSelectionList(list, matches.Take(SearchLimit));
-            ShowSearchLimit(list, matches.Count);
+            LoadSelectionList(list, matches.Take(limit));
+            ShowSearchLimit(list, matches.Count, limit);
         }
 
         public static void LoadCompanySearchList(ListView list, IQueryable<Company> companies, string text, CompanyFilter filter = CompanyFilter.All, bool includeArchived = false)
@@ -65,13 +66,13 @@ namespace Nova.Helpers
             ShowSearchLimit(list, matches.Count);
         }
 
-        private static void ShowSearchLimit(ListView list, int count)
+        private static void ShowSearchLimit(ListView list, int count, int limit = SearchLimit)
         {
-            if (count > SearchLimit)
+            if (count > limit)
             {
                 list.Items.Insert(0, new ListViewItem
                 {
-                    Content = $"Showing {SearchLimit} results. Refine your search to see more.",
+                    Content = $"Showing {limit} results. Refine your search to see more.",
                     IsEnabled = false
                 });
             }

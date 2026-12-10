@@ -663,7 +663,7 @@ public sealed partial class InvoicesPage : Page
     {
         using NovaDbContext context = new NovaDbContext();
 
-        SearchHelper.LoadSearchList(dialogParts.PartSearchResults, context.Parts, dialogParts.PartSearchBar.Text, hideOnEmpty: false);
+        SearchHelper.LoadPartSearchList(dialogParts.PartSearchResults, context.Parts, dialogParts.PartSearchBar.Text, limit: SearchHelper.PartPickerLimit);
         dialogParts.PartSearchResults.Visibility = Visibility.Visible;
     }
 
